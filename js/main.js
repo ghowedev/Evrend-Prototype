@@ -436,7 +436,7 @@ function restoreAttunementMana(damage){const restored=Math.round(damage*.10);if(
 function firePlayerAttack(weapon) {
   const weaponStats=playerWeaponStats[weapon];
   const surgeAttack=surgeSystem.consumeWeaponAttack(weapon);
-  const surgeMultiplier=surgeAttack?(weapon==='crossbow'?2:1.5):1;
+  const surgeMultiplier=surgeAttack?(weapon==='crossbow'?2:weapon==='hammer'?1.5:weapon==='sword'?2:1):1;
   attackFlash=0;
   swingTime=weapon==='sword'?.24:0;
   hammerSwingTime=weapon==='hammer'?.62:0;
