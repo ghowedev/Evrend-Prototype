@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Everend — Combat Prototype</title>
+  <title>Evrend — Combat Prototype</title>
   <link rel="stylesheet" href="./css/main.css">
   <link rel="stylesheet" href="./css/ui.css">
 
 </head>
 <body>
+<span id="version-label" aria-label="Game version">v 0.11</span>
 <button id="debug-testplay" type="button" aria-pressed="false">Test play: OFF</button>
 <button id="attack-range-toggle" type="button" aria-pressed="true">Attack Range: ON</button>
 <button id="reset" type="button">Reset scene</button>
@@ -95,6 +96,6 @@
 </div>
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite">PAUSED</div>
-<script type="module" src="./js/main.js"></script>
+<script type="module" src="./js/main.js?v=0.11"></script>
 </body>
 </html>
