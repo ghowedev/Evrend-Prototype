@@ -152,7 +152,7 @@ document.querySelectorAll('.spell-icon').forEach(button=>button.addEventListener
   if(!alreadySelected)button.classList.add('selected');
 }));
 initializeInventory({ player, getAttackTimer:()=>attackTimer, setAttackTimer:value=>{attackTimer=value;}, showPlayerResourceHud:()=>showPlayerResourceHud(), healFloats, getPhysicalBuffTimer:()=>physicalBuffTimer, setPhysicalBuffTimer:value=>{physicalBuffTimer=value;} });
-const surgeSystem = createSurgeSystem({ player, explosions, updateHud: updateSurgeHud });
+const surgeSystem = createSurgeSystem({ player, explosions });
 function addSurge(damage) { surgeSystem.add(damage); }
 
 let resourceHudTimer = 0;
