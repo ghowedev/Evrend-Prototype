@@ -1,10 +1,10 @@
 #combat-hud {
-      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 3;
-      display: flex; align-items: center; gap: 20px; padding: 10px 16px;
-      border: 1px solid #465044; border-radius: 11px;
-      background: linear-gradient(145deg, rgba(29,36,31,.97), rgba(19,25,23,.97));
-      color: #e8eadf; box-shadow: 0 8px 28px #0008;
-      font: 600 11px/1.25 system-ui, sans-serif;
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 3;
+      display: flex; align-items: center; gap: 22px; padding: 14px 22px;
+      border: 1px solid #596653; border-radius: 13px;
+      background: linear-gradient(145deg, rgba(29,36,31,.98), rgba(19,25,23,.98));
+      color: #e8eadf; box-shadow: 0 8px 30px #0009;
+      font: 600 12px/1.25 system-ui, sans-serif;
     }
     #weapon-keys { display:flex; align-items:center; gap:10px; }
     .weapon-key { display:flex; flex-direction:column; align-items:center; gap:4px; width:52px; }
@@ -21,20 +21,11 @@
     .offhand-slot.active { border-color:#e8d39a; box-shadow:0 0 7px #c9b77b88; background:#343b30; }
     .offhand-slot.active svg { fill:#e2d8b5; }
     .offhand-slot:disabled { opacity:.35; cursor:not-allowed; }
-    #surge-wrap { display:grid; justify-items:center; gap:5px; min-width:88px; padding-left:16px; border-left:1px solid #485044; }
-    #player-resource-bars { display:grid; flex:0 0 118px; width:118px; min-width:118px; align-content:center; gap:5px; margin-right:12px; visibility:visible; opacity:1; }
-    #player-resource-bars.visible { display:grid; }
-    .player-resource-track { position:relative; width:100%; height:13px; overflow:hidden; border:1px solid #485044; border-radius:3px; background:#111713; box-shadow:inset 0 1px 3px #0009; }
-    #player-health-track { height:15px; }
-    #player-mana-track { height:8px; }
-    .player-resource-fill { position:absolute; inset:0 auto 0 0; width:100%; }
-    #player-health-fill { background:linear-gradient(90deg,#477e4b,#70b76a); }
-    #player-mana-fill { background:linear-gradient(90deg,#438aa9,#69c8e8); }
-    .player-resource-value { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#f2f0df; font: bold 10px Arial,sans-serif; text-shadow:0 1px 2px #000; }
+    #surge-wrap { display:grid; justify-items:center; gap:5px; width:72px; flex:0 0 72px; padding-right:18px; border-right:1px solid #485044; }
+    #surge-orb { position:relative; width:64px; height:64px; overflow:hidden; border-radius:50%; border:2px solid #77718d; background:#111713; box-shadow:inset 0 1px 5px #000,0 0 9px #8278b044; }
+    #surge-fill { position:absolute; left:0; right:0; bottom:0; height:0%; background:linear-gradient(180deg,#8d7dbd,#779fb0 45%,#83b6a1 75%,#c5b88d); box-shadow:0 0 10px #8d83ff88,0 0 12px #70c5bd88; transition:height .12s linear; }
+    #surge-value { position:absolute; inset:0; z-index:1; display:grid; place-items:center; color:#fff; font:800 13px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #000,0 0 5px #000; }
     #surge-label { color:#c9c4df; font-size:10px; letter-spacing:1.7px; }
-    #surge-orb { position:relative; width:72px; height:12px; overflow:hidden; border-radius:8px; border:1px solid #626579; background:#111713; box-shadow:inset 0 1px 4px #000,0 0 8px #8278b044; }
-    #surge-fill { position:absolute; left:0; top:0; bottom:0; width:0%; background:linear-gradient(90deg,#8d7dbd,#779fb0 45%,#83b6a1 75%,#c5b88d); box-shadow:0 0 10px #8d83ff88,0 0 12px #70c5bd88; transition:width .12s linear; }
-    #surge-value { color:#d9d8e8; font-variant-numeric:tabular-nums; }
     #surge-wrap.active #surge-orb { box-shadow:0 0 12px #9c91c888,0 0 18px #77bdb277; }
     #tutorial-controls { position:fixed; left:20px; bottom:20px; z-index:3; display:flex; flex-direction:column; gap:10px; padding:13px 15px; border:1px solid #465044; border-radius:10px; background:linear-gradient(145deg,rgba(29,36,31,.97),rgba(19,25,23,.97)); color:#e8eadf; box-shadow:0 8px 28px #0008; font:600 11px/1.2 system-ui,sans-serif; }
     .control-key { display:flex; align-items:center; gap:9px; color:#c4ccbf; white-space:nowrap; }
