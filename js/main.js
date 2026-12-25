@@ -4,7 +4,7 @@ import { createEnemyState } from './enemies.js';
 import { distance, enemySurfaceDistance, resolveEnemyCollision, buildPath, attackApproachPoint } from './movement.js';
 import { weaponRanges, attackInterval, playerWeaponStats, attackStandDurations, weaponNames } from './weapons.js';
 import { combatSpellRanges } from './spells.js';
-import { damageAfterArmor } from './combat.js';
+import { damageAfterArmor, calculateAttackDamage, blockedDamage, projectileHitsBounds } from './combat.js';
 import { createSurgeSystem } from './surge.js';
 import { initializeInventory } from './inventory.js';
 import { initializeDevtools } from './devtools.js';
@@ -327,7 +327,7 @@ canvas.addEventListener('wheel',event=>{event.preventDefault();cameraRadius=Math
 
 function receivePlayerDamage(amount, physical = false) {
   const blockPercent = physical ? (selectedOffhand==='shield'?1:0) : (selectedOffhand==='ward'?1:0);
-  const dealt = amount * (1-blockPercent);
+  const dealt = blockedDamage(amount, blockPercent);
   if (dealt > 0) {
     player.hp = Math.max(0, player.hp - dealt);
     showPlayerResourceHud();
@@ -363,7 +363,7 @@ function firePlayerAttack(weapon) {
   } else if(weapon==='sword'||weapon==='hammer'){
     const attuned=consumeAttunement();
     if(weapon==='hammer')enemy.armor=Math.max(0,enemy.armor-weaponStats.armorReduction);
-    const damage=Math.round(calculateDamage(weaponStats.damage,weaponStats.armorEffect,weaponStats.armorExponent??1)*(physicalBuffTimer>0?2:1)*surgeMultiplier);
+    const damage=calculateAttackDamage(weaponStats.damage,weaponStats.armorEffect,weaponStats.armorExponent??1,enemy.armor,enemy.maxArmor,physicalBuffTimer>0?2:1,surgeMultiplier);
     enemy.hp=Math.max(0,enemy.hp-damage);if(!surgeAttack)addSurge(damage);addHitsplat(enemy.x,enemy.y,damage,'enemy');attackFlash=.12;
     if(surgeAttack)explosions.push({x:enemy.x,y:enemy.y,age:0,type:weapon==='sword'?'swordSurgeImpact':'surgeImpact'});
     if(attuned)restoreAttunementMana(damage);
@@ -579,7 +579,7 @@ function update(dt) {
       const half = enemy.size / 2;
       const nearestX = Math.max(enemy.x-half, Math.min(p.x, enemy.x+half));
       const nearestY = Math.max(enemy.y-half, Math.min(p.y, enemy.y+half));
-      if (enemy.hp > 0 && Math.hypot(p.x-nearestX,p.y-nearestY) <= p.radius) {
+      if (enemy.hp > 0 && projectileHitsBounds(p.x,p.y,p.radius,enemy.x-half,enemy.y-half,enemy.x+half,enemy.y+half)) {
         const dealtDamage = calculateDamage(p.damage, p.armorEffect ?? 0, p.armorExponent ?? 1);
         enemy.hp = Math.max(0, enemy.hp-dealtDamage);
         if(p.type==='playerBolt'&&!p.surgeAttack)addSurge(dealtDamage);
