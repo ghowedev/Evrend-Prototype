@@ -32,25 +32,27 @@
   padding: 12px 0;
 }
 
-#arena {
+#arena-frame {
   position: relative;
-  left: auto;
-  top: auto;
-  transform: none;
   justify-self: center;
   width: min(100%, calc(100vh - 40px));
-  height: auto;
   aspect-ratio: 1;
   max-height: calc(100vh - 40px);
+}
+#arena {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 #spell-cancel-mark:after { content:""; position:absolute; left:-4px; right:-4px; top:7px; border-top:3px solid #ef5148; transform:rotate(-45deg); }
 
 
 
-@media(max-width:900px) { #game-layout { grid-template-columns:minmax(0,1fr) 260px; gap:12px; width:calc(100vw - 24px); } #arena { width:min(100%,calc(100vh - 40px)); } }
+@media(max-width:900px) { #game-layout { grid-template-columns:minmax(0,1fr) 260px; gap:12px; width:calc(100vw - 24px); } #arena-frame { width:min(100%,calc(100vh - 40px)); } }
 
 canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow:0 12px 40px #0005; cursor:crosshair; touch-action:none; }
 
 
-#version-label { position:absolute; top:18px; right:316px; z-index:20; padding:8px 12px; border:1px solid #c2d6b4; border-radius:6px; background:#17231deF; color:#ffffff; font:800 16px/1 system-ui,sans-serif; letter-spacing:.7px; text-shadow:0 1px 3px #000; box-shadow:0 3px 12px #000a; pointer-events:none; }
+#version-label { position:absolute; top:12px; right:12px; z-index:20; padding:7px 11px; border:1px solid #c2d6b4; border-radius:6px; background:#17231def; color:#fff; font:800 14px/1 system-ui,sans-serif; letter-spacing:.6px; text-shadow:0 1px 3px #000; box-shadow:0 3px 12px #000a; pointer-events:none; }
