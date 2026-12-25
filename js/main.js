@@ -184,6 +184,7 @@ function selectWeapon(weapon) {
     selectedOffhand=null;
   } else if(selectedWeapon==='hammer') selectedOffhand=offhandBeforeMaul||'shield';
   selectedWeapon = weapon;
+  if(surgeSystem.active&&!surgeSystem.canActivate(weapon))surgeSystem.deactivate();
   attackTimer += .35;
   weaponSwitchCooldown = .35;
   document.querySelectorAll('.weapon-key').forEach(slot => slot.classList.toggle('active', slot.dataset.weapon === weapon));
@@ -200,7 +201,7 @@ window.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
   if (['w','a','s','d'].includes(key)) { event.preventDefault(); keyState.add(key); return; }
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (key === 'f') { if (surgeSystem.value > 0) { surgeSystem.toggle(); } return; }
+  if (key === 'f') { surgeSystem.toggle(selectedWeapon); return; }
   if (key === '1') selectWeapon('sword');
   else if (key === '2') selectWeapon('crossbow');
   else if (key === '3') selectWeapon('hammer');
@@ -449,7 +450,7 @@ function firePlayerAttack(weapon) {
     if(weapon==='hammer')enemy.armor=Math.max(0,enemy.armor-weaponStats.armorReduction);
     const damage=Math.round(calculateDamage(weaponStats.damage,weaponStats.armorEffect,weaponStats.armorExponent??1)*(physicalBuffTimer>0?2:1)*surgeMultiplier);
     enemy.hp=Math.max(0,enemy.hp-damage);if(!surgeAttack)addSurge(damage);addHitsplat(enemy.x,enemy.y,damage,'enemy');attackFlash=.12;
-    if(surgeAttack)explosions.push({x:enemy.x,y:enemy.y,age:0,type:'surgeImpact'});
+    if(surgeAttack)explosions.push({x:enemy.x,y:enemy.y,age:0,type:weapon==='sword'?'swordSurgeImpact':'surgeImpact'});
     if(attuned)restoreAttunementMana(damage);
   } else {
     const attuned=consumeAttunement();
@@ -771,7 +772,7 @@ function draw(dt=1/60){
       const color=p.type==='playerOrb'?'#62dfff':p.type==='magicOrb'?'#bd83ff':'#dce5e2',orb=new THREE.Mesh(new THREE.SphereGeometry(Math.max(.07,p.radius*.012),12,10),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.1}));orb.position.copy(point);dynamicGroup.add(orb);
     }
   }
-  for(const e of explosions){const t=e.age/.32;const surgeFx=e.type==='surgeAttack'||e.type==='surgeImpact';const ring=new THREE.Mesh(new THREE.SphereGeometry((surgeFx?.20:.12)+t*(surgeFx?1.05:.55),surgeFx?18:12,surgeFx?12:8),new THREE.MeshBasicMaterial({color:surgeFx?new THREE.Color().setHSL(.60+.10*Math.sin(performance.now()/260),.58,.72):(e.type==='homing'?0xbdeaff:0xffa44a),transparent:true,opacity:(surgeFx?.82:1-t)*(1-t),wireframe:true}));ring.position.copy(worldPoint(e.x,e.y,.35));dynamicGroup.add(ring);if(surgeFx){const flash=new THREE.Mesh(new THREE.CircleGeometry(.20+t*.55,24),new THREE.MeshBasicMaterial({color:'#a9c7e9',transparent:true,opacity:.32*(1-t),side:THREE.DoubleSide,depthWrite:false}));flash.rotation.x=-Math.PI/2;flash.position.set(ring.position.x,.045,ring.position.z);dynamicGroup.add(flash);}}
+  for(const e of explosions){const t=e.age/.32;const swordSurge=e.type==='swordSurgeImpact';const surgeFx=e.type==='surgeAttack'||e.type==='surgeImpact'||swordSurge;const ring=new THREE.Mesh(new THREE.SphereGeometry((swordSurge?.28:surgeFx?.20:.12)+t*(swordSurge?1.45:surgeFx?1.05:.55),surgeFx?20:12,surgeFx?12:8),new THREE.MeshBasicMaterial({color:swordSurge?new THREE.Color('#f4d98a'):surgeFx?new THREE.Color().setHSL(.60+.10*Math.sin(performance.now()/260),.58,.72):(e.type==='homing'?0xbdeaff:0xffa44a),transparent:true,opacity:(surgeFx?.82:1-t)*(1-t),wireframe:true}));ring.position.copy(worldPoint(e.x,e.y,.35));dynamicGroup.add(ring);if(surgeFx){const flash=new THREE.Mesh(new THREE.CircleGeometry(.20+t*.55,24),new THREE.MeshBasicMaterial({color:'#a9c7e9',transparent:true,opacity:.32*(1-t),side:THREE.DoubleSide,depthWrite:false}));flash.rotation.x=-Math.PI/2;flash.position.set(ring.position.x,.045,ring.position.z);dynamicGroup.add(flash);}}
   chargeBar.sprite.visible=!!enemyCharge&&enemyCharge.attack==='A'&&enemy.hp>0;
   if(enemyCharge){
     const progress=enemyCharge.preFire?1:Math.min(1,enemyCharge.elapsed/enemyCharge.duration);
