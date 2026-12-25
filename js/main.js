@@ -475,7 +475,7 @@ function update(dt) {
   if(physicalBuffTimer>0){document.getElementById('physical-buff-time').textContent=`${Math.ceil(physicalBuffTimer)}s`;document.getElementById('physical-buff-fill').style.width=`${physicalBuffTimer/30*100}%`;}
   if(spellPointerHold){const held=(performance.now()-spellPointerHold.startedAt)/1000;if(held>=.1){const progress=Math.min(1,(held-.1)/.5);spellCancelIndicator.style.display='block';spellCancelIndicator.style.left=`${spellPointerHold.clientX}px`;spellCancelIndicator.style.top=`${spellPointerHold.clientY}px`;spellCancelIndicator.style.setProperty('--cancel-fill',`${progress*360}deg`);if(progress>=1){spellPointerHold=null;hideSpellCancel();deselectCombatSpell();}}}
   cameraYaw += ((keyState.has('d')?1:0)-(keyState.has('a')?1:0))*1.35*dt;
-  cameraPitch = Math.max(.28,Math.min(1.18,cameraPitch+((keyState.has('w')?1:0)-(keyState.has('s')?1:0))*1.0*dt));
+  cameraPitch = Math.max(.1745,Math.min(1.5184,cameraPitch+((keyState.has('w')?1:0)-(keyState.has('s')?1:0))*1.0*dt));
   rollCooldown = Math.max(0, rollCooldown - dt);
   const playerDead = testPlayEnabled && player.hp <= 0;
   if (playerDead) {
