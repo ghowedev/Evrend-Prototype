@@ -4,7 +4,7 @@ export function createSurgeSystem({player,explosions,updateHud}){
   const canActivate=weapon=>costForWeapon(weapon)>0&&value>=costForWeapon(weapon);
   const sync=()=>{
     const fill=document.getElementById('surge-fill'),label=document.getElementById('surge-value'),wrap=document.getElementById('surge-wrap');
-    if(fill)fill.style.width=`${value}%`;
+    if(fill)fill.style.height=`${value}%`;
     if(label)label.textContent=`${value}%`;
     if(wrap)wrap.classList.toggle('active',active&&value>0);
     updateHud?.(value,active);
