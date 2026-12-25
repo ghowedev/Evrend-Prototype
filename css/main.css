@@ -18,14 +18,36 @@
     #attack-stand-controls label { display:grid; justify-items:center; gap:4px; }
     #attack-stand-controls input { width:64px; padding:3px 4px; border:1px solid #697663; border-radius:4px; background:#151b17; color:#f3f0df; font:600 12px system-ui,sans-serif; text-align:center; }
 
-#game-layout { position:relative; width:100vw; height:100vh; display:block; }
+/* Center the arena and keep the panels immediately beside it as one layout group. */
+#game-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  width: min(calc(100vw - 32px), 1216px);
+  height: 100vh;
+  margin: 0 auto;
+  padding: 12px 0;
+}
 
-#arena { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(900px,calc(100vw - 640px),calc(100vh - 24px)); height:auto; aspect-ratio:1; max-height:calc(100vh - 24px); }
+#arena {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  justify-self: center;
+  width: min(100%, calc(100vh - 40px));
+  height: auto;
+  aspect-ratio: 1;
+  max-height: calc(100vh - 40px);
+}
 
 #spell-cancel-mark:after { content:""; position:absolute; left:-4px; right:-4px; top:7px; border-top:3px solid #ef5148; transform:rotate(-45deg); }
 
 
 
-@media(max-width:900px) { #arena { width:min(calc(100vw - 300px),calc(100vh - 24px)); } }
+@media(max-width:900px) { #game-layout { grid-template-columns:minmax(0,1fr) 260px; gap:12px; width:calc(100vw - 24px); } #arena { width:min(100%,calc(100vh - 40px)); } }
 
 canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow:0 12px 40px #0005; cursor:crosshair; touch-action:none; }
