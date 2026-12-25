@@ -1,0 +1,1 @@
+export function damageAfterArmor(baseDamage,armorEffect,armorExponent=1,armorValue=0,maxArmor=1000){const armorRatio=maxArmor>0?Math.max(0,Math.min(1,armorValue/maxArmor)):0;const mitigation=Math.min(1,armorEffect*Math.pow(armorRatio,armorExponent));return Math.max(1,Math.round(baseDamage*(1-mitigation)));}
