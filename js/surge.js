@@ -14,7 +14,7 @@ export function createSurgeSystem({player,explosions,updateHud}){
     addFlat(amount){value=Math.min(100,value+amount);sync();},
     consume(cost){value=Math.max(0,value-cost);if(value===0)active=false;sync();},
     consumeWeaponAttack(weapon){
-      const cost=weapon==='crossbow'?10:weapon==='hammer'?15:0;
+      const cost=weapon==='crossbow'?10:weapon==='hammer'?15:weapon==='sword'?10:0;
       if(!active||cost===0||value<cost)return false;
       value-=cost;
       active=false;
