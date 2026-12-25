@@ -19,25 +19,25 @@
     #attack-stand-controls input { width:64px; padding:3px 4px; border:1px solid #697663; border-radius:4px; background:#151b17; color:#f3f0df; font:600 12px system-ui,sans-serif; text-align:center; }
 
 /* Center the arena and keep the panels immediately beside it as one layout group. */
+/* The canvas is the visual anchor: center it independently of the sidebar. */
 #game-layout {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 16px;
-  align-items: center;
-  justify-content: center;
-  width: min(calc(100vw - 32px), 1216px);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
   height: 100vh;
-  margin: 0 auto;
-  padding: 12px 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
 }
-
 #arena-frame {
-  position: relative;
-  justify-self: center;
-  width: min(100%, calc(100vh - 40px));
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(100vh - 40px), calc(100vw - 340px));
   aspect-ratio: 1;
   max-height: calc(100vh - 40px);
+  pointer-events: auto;
 }
 #arena {
   position: absolute;
@@ -50,7 +50,7 @@
 
 
 
-@media(max-width:900px) { #game-layout { grid-template-columns:minmax(0,1fr) 260px; gap:12px; width:calc(100vw - 24px); } #arena-frame { width:min(100%,calc(100vh - 40px)); } }
+@media(max-width:900px) { #arena-frame { width:min(calc(100vh - 40px),calc(100vw - 24px)); } }
 
 canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow:0 12px 40px #0005; cursor:crosshair; touch-action:none; }
 
