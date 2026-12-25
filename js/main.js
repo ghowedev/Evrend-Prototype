@@ -550,7 +550,7 @@ function update(dt) {
           // This is the only place an auto-attack can execute.
           if(attackTimer===0){
             if(selectedCombatSpell==='fireball'&&player.mana>=20){fireFireball();deselectCombatSpell();}
-            else if(!selectedCombatSpell&&selectedWeapon!=='staff'){
+            else if(!selectedCombatSpell){
               const standDuration=attackStandDurations[selectedWeapon]||0;
               if(standDuration>0){attackWindup={weapon:selectedWeapon,elapsed:0};playerState='winding';}
               else firePlayerAttack(selectedWeapon);
