@@ -444,7 +444,10 @@ function firePlayerAttack(weapon) {
   crossbowKick=weapon==='crossbow'?.20:0;
   staffCastTime=0;
   if(weapon==='staff'){
-    fireFireball();
+    if(player.mana<weaponStats.manaCost){surgeSystem.deactivate();return;}
+    player.mana=Math.max(0,player.mana-weaponStats.manaCost);showPlayerResourceHud();
+    const startX=player.x+Math.cos(player.angle)*38,startY=player.y+Math.sin(player.angle)*38;
+    projectiles.push({x:startX,y:startY,vx:Math.cos(player.angle)*weaponStats.speed,vy:Math.sin(player.angle)*weaponStats.speed,radius:10,damage:weaponStats.damage,armorEffect:weaponStats.armorEffect,armorExponent:1,type:'playerOrb',travelled:0,maxDistance:weaponRanges.staff+55,attuned:false,surgeAttack:false});
   } else if(weapon==='sword'||weapon==='hammer'){
     const attuned=consumeAttunement();
     if(weapon==='hammer')enemy.armor=Math.max(0,enemy.armor-weaponStats.armorReduction);
@@ -457,7 +460,7 @@ function firePlayerAttack(weapon) {
     const startX=player.x+Math.cos(player.angle)*38,startY=player.y+Math.sin(player.angle)*38;
     projectiles.push({x:startX,y:startY,vx:Math.cos(player.angle)*weaponStats.speed,vy:Math.sin(player.angle)*weaponStats.speed,radius:weapon==='crossbow'?5:10,damage:weaponStats.damage*(physicalBuffTimer>0?2:1)*surgeMultiplier,armorEffect:weaponStats.armorEffect,armorExponent:weaponStats.armorExponent??1,type:weapon==='crossbow'?'playerBolt':'playerOrb',travelled:0,maxDistance:weaponRanges[weapon]+55,attuned,surgeAttack});
   }
-  if(weapon!=='staff'){attackTimerDuration=weaponStats.interval||attackInterval;attackTimer=attackTimerDuration;}
+  attackTimerDuration=weaponStats.interval||attackInterval;attackTimer=attackTimerDuration;
   if(enemy.hp<=0){playerState='idle';target=null;attackWindup=null;}
 }
 
