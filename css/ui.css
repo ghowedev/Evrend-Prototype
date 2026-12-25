@@ -93,6 +93,7 @@
     .key-symbol.wasd { width:38px; font-size:9px; }
 
 #game-sidebar {
+  pointer-events: auto;
   position: fixed;
   z-index: 5;
   left: calc(50% + min((100vh - 40px) / 2, (100vw - 340px) / 2) + 16px);
