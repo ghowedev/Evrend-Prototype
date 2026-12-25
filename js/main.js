@@ -435,7 +435,7 @@ function consumeAttunement(){if(!attunementArmed)return false;attunementArmed=fa
 function restoreAttunementMana(damage){const restored=Math.round(damage*.10);if(restored<=0)return;player.mana=Math.min(player.maxMana,player.mana+restored);showPlayerResourceHud();const item=document.createElement('div');item.className='mana-float';item.textContent=`+${restored}`;document.body.appendChild(item);healFloats.push({element:item,age:0});}
 function firePlayerAttack(weapon) {
   const weaponStats=playerWeaponStats[weapon];
-  const surgeAttack=consumeSurgeAttack(weapon);
+  const surgeAttack=surgeSystem.consumeWeaponAttack(weapon);
   const surgeMultiplier=surgeAttack?(weapon==='crossbow'?2:1.5):1;
   attackFlash=0;
   swingTime=weapon==='sword'?.24:0;
