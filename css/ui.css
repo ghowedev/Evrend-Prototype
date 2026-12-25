@@ -27,7 +27,59 @@
     #surge-value { position:absolute; inset:0; z-index:1; display:grid; place-items:center; color:#fff; font:800 13px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #000,0 0 5px #000; }
     #surge-label { color:#c9c4df; font-size:10px; letter-spacing:1.7px; }
     #surge-wrap.active #surge-orb { box-shadow:0 0 12px #9c91c888,0 0 18px #77bdb277; }
-    #tutorial-controls { position:fixed; left:20px; bottom:20px; z-index:3; display:flex; flex-direction:column; gap:10px; padding:13px 15px; border:1px solid #465044; border-radius:10px; background:linear-gradient(145deg,rgba(29,36,31,.97),rgba(19,25,23,.97)); color:#e8eadf; box-shadow:0 8px 28px #0008; font:600 11px/1.2 system-ui,sans-serif; }
+    
+/* Always-visible, high-contrast player resource bars. */
+#player-resource-bars {
+  display: grid;
+  flex: 0 0 210px;
+  width: 210px;
+  min-width: 210px;
+  align-content: center;
+  gap: 8px;
+  margin-right: 4px;
+  visibility: visible;
+  opacity: 1;
+}
+#player-resource-bars.visible { display: grid; }
+.player-resource-track {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  overflow: hidden;
+  border: 1px solid #8b9588;
+  border-radius: 4px;
+  background: #101612;
+  box-shadow: inset 0 1px 4px #000b;
+}
+#player-health-track { height: 24px; }
+#player-mana-track { height: 17px; }
+.player-resource-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  transition: width .12s linear;
+}
+#player-health-fill {
+  background: linear-gradient(180deg, #8bd47b 0%, #4d9c4b 48%, #34723b 100%);
+  box-shadow: inset 0 1px 2px #d6ffd455, 0 0 8px #4ba84b66;
+}
+#player-mana-fill {
+  background: linear-gradient(180deg, #8bdcff 0%, #3e9bc8 48%, #28628f 100%);
+  box-shadow: inset 0 1px 2px #d5f5ff55, 0 0 8px #429fd066;
+}
+.player-resource-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font: 800 12px/1 Arial, sans-serif;
+  text-shadow: 0 1px 3px #000, 0 0 4px #000;
+  font-variant-numeric: tabular-nums;
+}
+
+#tutorial-controls { position:fixed; left:20px; bottom:20px; z-index:3; display:flex; flex-direction:column; gap:10px; padding:13px 15px; border:1px solid #465044; border-radius:10px; background:linear-gradient(145deg,rgba(29,36,31,.97),rgba(19,25,23,.97)); color:#e8eadf; box-shadow:0 8px 28px #0008; font:600 11px/1.2 system-ui,sans-serif; }
     .control-key { display:flex; align-items:center; gap:9px; color:#c4ccbf; white-space:nowrap; }
     .control-symbol { width:34px; height:35px; display:grid; place-items:center; flex:0 0 34px; }
     .mouse { position:relative; width:25px; height:34px; border-radius:13px 13px 11px 11px; background:#eeeae2; }
