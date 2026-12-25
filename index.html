@@ -37,6 +37,10 @@
     <button type="button" class="offhand-slot active" data-offhand="shield" title="Physical shield (M4)"><kbd>M4</kbd><svg viewBox="0 0 40 44" aria-label="Physical shield"><path d="M5 4H35V24L20 42 5 24Z"/></svg><span>SHIELD</span></button>
     <button type="button" class="offhand-slot" data-offhand="ward" title="Magic ward (M5)"><kbd>M5</kbd><svg viewBox="0 0 40 44" aria-label="Magic ward"><defs><linearGradient id="wardDepth" x1="0" x2="1"><stop stop-color="#677d9d"/><stop offset=".45" stop-color="#d0ddf2"/><stop offset="1" stop-color="#657899"/></linearGradient></defs><ellipse cx="21" cy="22" rx="13" ry="17" fill="url(#wardDepth)"/><ellipse cx="17" cy="20" rx="10" ry="14" fill="#bdc9dc"/></svg><span>WARD</span></button>
   </div>
+  <div id="surge-wrap" aria-label="Surge">
+    <div id="surge-orb"><div id="surge-fill"></div><div id="surge-value">0%</div></div>
+    <div id="surge-label">SURGE</div>
+  </div>
   <div id="player-resource-bars" aria-label="Player health and mana">
     <div class="player-resource-track" id="player-health-track">
       <div class="player-resource-fill" id="player-health-fill"></div>
@@ -47,11 +51,6 @@
       <div class="player-resource-value" id="player-mana-value"></div>
     </div>
   </div>
-  <div id="surge-wrap">
-    <div id="surge-label">SURGE</div>
-    <div id="surge-orb"><div id="surge-fill"></div></div>
-    <div id="surge-value">0%</div>
-  </div>
 </div>
 <div id="tutorial-controls" aria-label="Controls">
   <div class="control-key"><div class="control-symbol"><div class="mouse left-active"><div class="buttons"><span class="pressed"></span><span class="center-line"></span></div><span class="gap"></span></div></div><span>Move / Attack</span></div>
@@ -61,8 +60,7 @@
 </div>
 </div>
 <div id="game-layout">
-<span id="version-label" aria-label="Game version">v 0.13</span>
-<canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.14</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -96,6 +94,6 @@
 </div>
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite">PAUSED</div>
-<script type="module" src="./js/main.js?v=0.13"></script>
+<script type="module" src="./js/main.js?v=0.14"></script>
 </body>
 </html>
