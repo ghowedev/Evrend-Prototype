@@ -111,7 +111,7 @@ const moveVelocity={x:0,y:0};
 const { speed, rollDuration, rollDistance, penaltyDuration, penaltySpeedMultiplier } = PLAYER_MOVEMENT;
 let selectedOffhand = 'shield', offhandBeforeMaul = 'shield';
 // Combat calculations and balance data are owned by dedicated modules.
-const calculateDamage = (baseDamage, armorEffect, armorExponent = 1, armorValue = enemy.armor) => calculateDamage(baseDamage, armorEffect, armorExponent, armorValue, enemy.maxArmor);
+const calculateDamage = (baseDamage, armorEffect, armorExponent = 1, armorValue = enemy.armor) => damageAfterArmor(baseDamage, armorEffect, armorExponent, armorValue, enemy.maxArmor);
 function currentAttackRange() { return selectedCombatSpell ? (combatSpellRanges[selectedCombatSpell]||0) : weaponRanges[selectedWeapon]; }
 let attackTimer = 0, attackTimerDuration = attackInterval, attackFlash = 0, swingTime = 0, attackMarker = null;
 let attackWindup=null;
@@ -153,6 +153,7 @@ document.querySelectorAll('.spell-icon').forEach(button=>button.addEventListener
 }));
 initializeInventory({ player, getAttackTimer:()=>attackTimer, setAttackTimer:value=>{attackTimer=value;}, showPlayerResourceHud:()=>showPlayerResourceHud(), healFloats, getPhysicalBuffTimer:()=>physicalBuffTimer, setPhysicalBuffTimer:value=>{physicalBuffTimer=value;} });
 const surgeSystem = createSurgeSystem({ player, explosions, updateHud: updateSurgeHud });
+function addSurge(damage) { surgeSystem.add(damage); }
 
 let resourceHudTimer = 0;
 function showPlayerResourceHud() {
@@ -174,7 +175,7 @@ function updatePlayerResourceHud(dt = 0) {
   if (manaValue) manaValue.textContent = `${Math.ceil(player.mana)} / ${player.maxMana}`;
 }
 
-function updateSurgeHud() { surgeSystem?.updateHud(); }
+function updateSurgeHud() { surgeSystem.updateHud(); }
 
 function selectWeapon(weapon) {
   if(weapon===selectedWeapon||weaponSwitchCooldown>0)return;
