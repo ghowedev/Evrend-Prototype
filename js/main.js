@@ -847,6 +847,7 @@ function draw(dt=1/60){
 }function frame(now){const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;update(dt);draw(dt);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 initializeDevtools({ addSurge:()=>surgeSystem.addFlat(50) });
+window.__evrendIsPaused = () => gamePaused;
 behaviorGraphController = initializeBehaviorGraph({
   onPauseChange(paused) {
     gamePaused = paused;
