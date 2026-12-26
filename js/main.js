@@ -116,13 +116,17 @@ const calculateDamage = (baseDamage, armorEffect, armorExponent = 1, armorValue 
 function currentAttackRange() { return selectedCombatSpell ? (combatSpellRanges[selectedCombatSpell]||0) : weaponRanges[selectedWeapon]; }
 let attackTimer = 0, attackTimerDuration = attackInterval, attackFlash = 0, swingTime = 0, attackMarker = null;
 let attackWindup=null;
-// Attack stand timings are exported from weapons.js.
-document.querySelectorAll('[data-stand-duration]').forEach(input=>input.addEventListener('input',()=>{if(input.value==='')return;const value=Number(input.value);if(!Number.isFinite(value))return;const duration=Math.max(0,Math.min(5,value));attackStandDurations[input.dataset.standDuration]=duration;if(Number(input.value)!==duration)input.value=duration;}));
+// Attack stand timings remain internal weapon balance values.
 let crossbowKick = 0, staffCastTime = 0, staffCastAngle = 0, hammerSwingTime = 0, pendingFireballCast=null;
 const projectiles = [], hitsplats = [], explosions = [], moveClickEffects=[];
 let shotTimer = 3, enemyCharge = null, laserBeam = null, previousTime = performance.now();
 let forcedAttack = null;
 let npcAttackMode = 'auto';
+let npcMoveAttack={phase:'approach',timer:5,punchTimer:0};
+const npcMoveSpeed=115,npcPunchRange=weaponRanges.sword+18,npcPunchWindup=.65,npcPunchDamage=180;
+const playerSpeedInput=document.getElementById('player-speed-input');
+playerSpeedInput.value=PLAYER_MOVEMENT.speed;
+playerSpeedInput.addEventListener('change',()=>{const value=Math.max(50,Math.min(600,Number(playerSpeedInput.value)||PLAYER_MOVEMENT.speed));PLAYER_MOVEMENT.speed=value;playerSpeedInput.value=value;});
 let doubleAutoAlways = false, pendingDoubleAuto = null;
 let testPlayEnabled = false;
 let selectedWeapon = 'sword';
@@ -255,7 +259,8 @@ document.querySelectorAll('#debug-attacks [data-mode]').forEach(button=>button.a
   npcAttackMode=button.dataset.mode;forcedAttack=null;
   document.querySelectorAll('#debug-attacks [data-mode]').forEach(item=>{const active=item.dataset.mode===npcAttackMode;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});
   document.getElementById('event-attack-buttons').hidden=npcAttackMode!=='events';
-  const doubleToggle=document.getElementById('double-auto-toggle');doubleToggle.hidden=npcAttackMode!=='auto';
+  document.getElementById('auto-attack-options').hidden=npcAttackMode!=='auto';
+  if(npcAttackMode==='move'){enemyCharge=null;laserBeam=null;npcMoveAttack={phase:'approach',timer:5,punchTimer:0};shotTimer=3;}
 }));
 document.getElementById('double-auto-toggle').addEventListener('click',event=>{doubleAutoAlways=!doubleAutoAlways;event.currentTarget.textContent=`Double: ${doubleAutoAlways?'ON':'OFF'}`;event.currentTarget.classList.toggle('active',doubleAutoAlways);event.currentTarget.setAttribute('aria-pressed',String(doubleAutoAlways));});
 
@@ -439,7 +444,7 @@ function update(dt) {
     }
   } else if (!playerDead && staffCastTime <= 0) {
     if (movementPenalty > 0) movementPenalty = Math.max(0, movementPenalty - dt);
-    const moveSpeed = speed * (movementPenalty > 0 ? penaltySpeedMultiplier : 1);
+    const moveSpeed = PLAYER_MOVEMENT.speed * (movementPenalty > 0 ? penaltySpeedMultiplier : 1);
 
     if (playerState === 'attacking') {
       // Attack command remains active while approaching. Range is measured from
@@ -486,7 +491,31 @@ function update(dt) {
 
   // NPC attack cycle: action events or homing physical/magical auto attacks.
   if(pendingDoubleAuto){pendingDoubleAuto.remaining-=dt;if(pendingDoubleAuto.remaining<=0){const style=pendingDoubleAuto.style,dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=style==='C'?260:220;projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:style==='C'?8:22,damage:style==='C'?100:180,type:style==='C'?'homing':'magicOrb',remaining:1.25});pendingDoubleAuto=null;shotTimer=3;}}
-  if (enemy.hp > 0) {
+  if(npcAttackMode==='move'&&enemy.hp>0){
+    if(npcMoveAttack.phase==='approach'){
+      npcMoveAttack.timer-=dt;
+      const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1;
+      if(d<=npcPunchRange+player.radius){
+        npcMoveAttack.phase='telegraph';npcMoveAttack.punchTimer=npcPunchWindup;
+        enemyCharge={attack:'movePunch',elapsed:0,duration:npcPunchWindup,angle:Math.atan2(dy,dx)};
+      }else{
+        const step=Math.min(d-npcPunchRange, npcMoveSpeed*dt);
+        enemy.x+=dx/d*step;enemy.y+=dy/d*step;
+      }
+      if(npcMoveAttack.timer<=0&&npcMoveAttack.phase==='approach'){npcMoveAttack.phase='pause';npcMoveAttack.timer=2;}
+    }else if(npcMoveAttack.phase==='telegraph'){
+      npcMoveAttack.punchTimer-=dt;
+      if(npcMoveAttack.punchTimer<=0){
+        receivePlayerDamage(npcPunchDamage,true);
+        explosions.push({x:player.x,y:player.y,age:0,type:'homing'});
+        enemyCharge=null;npcMoveAttack.phase='pause';npcMoveAttack.timer=2;
+      }
+    }else{
+      npcMoveAttack.timer-=dt;
+      if(npcMoveAttack.timer<=0){npcMoveAttack.phase='approach';npcMoveAttack.timer=5;}
+    }
+  }
+  if (enemy.hp > 0 && npcAttackMode!=='move') {
     if (!enemyCharge && !laserBeam && !pendingDoubleAuto) {
       shotTimer -= dt;
       if (shotTimer <= 0) {
@@ -546,6 +575,7 @@ function update(dt) {
   } else {
     enemyCharge = null;
     laserBeam = null;
+    npcMoveAttack={phase:'approach',timer:5,punchTimer:0};
   }
 
   if (laserBeam) {
@@ -693,7 +723,9 @@ function draw(dt=1/60){
   chargeBar.sprite.visible=!!enemyCharge&&enemyCharge.attack==='A'&&enemy.hp>0;
   if(enemyCharge){
     const progress=enemyCharge.preFire?1:Math.min(1,enemyCharge.elapsed/enemyCharge.duration);
-    if(enemyCharge.attack==='A'){
+    if(enemyCharge.attack==='movePunch'){
+      const radius=.28+progress*.18;const fist=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),new THREE.MeshBasicMaterial({color:'#ffb45e',transparent:true,opacity:.45+.35*progress}));fist.position.set(ep.x+Math.cos(enemyCharge.angle)*.85,.78,ep.z+Math.sin(enemyCharge.angle)*.85);dynamicGroup.add(fist);
+    } else if(enemyCharge.attack==='A'){
       const color=enemyCharge.type==='fast'?'#ed3f3f':'#ff9a22';chargeBar.sprite.position.set(ep.x,2.40,ep.z);updateChargeBar(progress,color);
     } else if(enemyCharge.attack==='B'){
       const reach=11.2,angle=enemyCharge.angle,dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle)),right=new THREE.Vector3(-dir.z,0,dir.x),halfWidth=reach*Math.tan(.58),apex=new THREE.Vector3(ep.x,.095,ep.z),far=apex.clone().addScaledVector(dir,reach),left=far.clone().addScaledVector(right,-halfWidth),rightPoint=far.clone().addScaledVector(right,halfWidth),alpha=.18+.20*progress;
