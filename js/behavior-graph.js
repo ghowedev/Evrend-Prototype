@@ -76,8 +76,8 @@ function createRuntime(getGraphData) {
   let phaseTriggered = new Set(), loopCounts = new Map(), lastCommand = null;
   const findNode = (data, id) => data.nodes.find(n => n.id === id);
   function targetFor(data, node, outputIndex = 0) {
-    const ids = node?.outputs?.[outputIndex]?.links || [];
-    if (!ids.length) return null;
+    if (!node) return null;
+    const outputLinks = node.outputs?.[outputIndex]?.links || [];
     const rawLinks = Array.isArray(data.links) ? data.links : Object.values(data.links || {});
     const links = rawLinks.map(item => {
       if (Array.isArray(item)) return {
@@ -91,11 +91,18 @@ function createRuntime(getGraphData) {
         target_slot: item.target_slot ?? item.targetSlot, type: item.type
       };
       return null;
-    }).filter(Boolean);
-    const link = links.find(item => item.id === ids[0] &&
-      (item.origin_id == null || item.origin_id === node.id) &&
-      (item.origin_slot == null || item.origin_slot === outputIndex));
-    return link?.target_id ?? null;
+    }).filter(item => item && item.target_id != null);
+    const matchingOutput = links.find(item =>
+      String(item.origin_id) === String(node.id) &&
+      (item.origin_slot == null || Number(item.origin_slot) === outputIndex) &&
+      (outputLinks.length === 0 || outputLinks.some(id => String(id) === String(item.id)))
+    );
+    if (matchingOutput) return matchingOutput.target_id;
+    const referencedLink = links.find(item =>
+      outputLinks.some(id => String(id) === String(item.id)) &&
+      (item.origin_id == null || String(item.origin_id) === String(node.id))
+    );
+    return referencedLink?.target_id ?? null;
   }
   function evaluate(rule, context) {
     if (rule === 'Health below 50%') return context.enemyHp / Math.max(1, context.enemyMaxHp) < .5;
