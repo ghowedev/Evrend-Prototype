@@ -188,7 +188,7 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
         <div class="behavior-canvas-wrap"><canvas class="behavior-canvas"></canvas><div class="behavior-canvas-tools"><button data-action="fit">Fit</button><button data-action="zoom-out">−</button><button data-action="zoom-in">+</button></div></div>
         <aside class="behavior-help"><div class="behavior-label">WORKFLOW</div><p><b>Start</b> is the entry point. Connect its output to the first behavior node.</p><p>Action nodes run continuously when duration is 0. Set a duration to advance to the next connected node.</p><p><b>Phase Trigger</b> watches boss health independently. When its threshold is crossed, execution jumps to its connected output and the phase stays activated.</p><p>Condition, Random, and Loop nodes route execution through their output sockets.</p><div class="behavior-runtime-status">GRAPH RUNTIME: ACTIVE</div></aside>
       </div>
-      <footer class="behavior-footer"><span class="behavior-node-count">0 nodes</span><span>Graph changes take effect when saved.</span><span class="behavior-footer-spacer"></span><span class="behavior-status">Ready</span></footer>
+      <footer class="behavior-footer"><span class="behavior-node-count">0 nodes</span><span>Edits run when you close the editor. Save & Apply persists them across reloads.</span><span class="behavior-footer-spacer"></span><span class="behavior-status">Ready</span></footer>
       <input class="behavior-file-input" type="file" accept="application/json,.json" hidden>
     </section>`;
   document.body.appendChild(overlay);
