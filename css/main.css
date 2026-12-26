@@ -145,3 +145,37 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
 #ui-options #attack-range-toggle { position:static; z-index:auto; padding:5px 9px; border:1px solid #84917c; border-radius:5px; background:#3b4639; color:#eeeede; font:700 10px system-ui,sans-serif; box-shadow:none; }
 #ui-options #attack-range-toggle[aria-pressed="false"] { opacity:.65; }
 .behavior-runtime-detail { margin-top:5px; color:#8ea0b4; font-size:10px; line-height:1.5; }
+
+/* Final Dev Tools polish */
+#debug-tools { border-top:0 !important; padding-top:9px; }
+#npc-control-mode { border:0; gap:14px; padding:0 2px; }
+#debug-panel #npc-control-mode button,
+#debug-panel #npc-control-mode button.active {
+  flex:0 0 auto; width:auto; min-width:0; padding:5px 0 8px;
+  border:0 !important; border-radius:0; background:transparent !important;
+  box-shadow:none !important; color:#91a08e; font-size:10px; font-weight:650;
+}
+#debug-panel #npc-control-mode button.active { color:#e8f3e5; }
+#debug-panel #npc-control-mode button.active:after {
+  left:0; right:0; bottom:1px; height:2px;
+}
+#graph-options { display:grid; gap:7px; }
+#graph-runtime-status {
+  padding:6px 7px; border:1px solid #485a48; border-radius:4px;
+  background:#202a21; color:#aab9a1; font:600 9px/1.35 system-ui,sans-serif;
+  letter-spacing:.025em; overflow-wrap:anywhere;
+}
+#graph-runtime-status[data-state="running"] { border-color:#37694e; color:#91d5a7; }
+#graph-runtime-status[data-state="error"],#graph-runtime-status[data-state="stopped"] { border-color:#80564b; color:#e6a18e; }
+#ui-options .panel-section-toggle { justify-content:flex-start; }
+#ui-options .panel-section-toggle:after { content:none !important; }
+#ui-options .panel-section-toggle span { display:none !important; }
+#ui-options .ui-options-body { display:block; }
+#ui-options .ui-options-body[hidden] { display:none !important; }
+#ui-options .ui-option-row { display:flex; align-items:center; justify-content:space-between; width:100%; min-width:0; }
+#ui-options #attack-range-toggle {
+  position:relative !important; inset:auto !important; display:inline-flex; flex:none;
+  width:auto; min-width:42px; margin:0; padding:5px 9px;
+  border:1px solid #84917c; border-radius:5px; background:#3b4639;
+  color:#eeeede; font:700 10px system-ui,sans-serif; box-shadow:none;
+}
