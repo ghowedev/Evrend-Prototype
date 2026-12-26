@@ -1,0 +1,267 @@
+const STORAGE_KEY = 'evrend.behaviorGraph.v1';
+
+function registerNodes() {
+  if (LiteGraph.registered_node_types?.['evrend/start']) return;
+  const base = (node, title, color, outputs = ['Next']) => {
+    node.title = title; node.color = color; node.bgcolor = '#182433'; node.boxcolor = color;
+    if (node.type !== 'evrend/start' && node.type !== 'evrend/phase') node.addInput('In', 'flow');
+    outputs.forEach(name => node.addOutput(name, 'flow'));
+    node.size = [205, 90]; node.properties = node.properties || {};
+  };
+  function Start() { base(this, 'START', '#657d91'); }
+  function AutoAttacks() {
+    base(this, 'AUTO ATTACKS', '#4f8eaa');
+    this.properties = { duration: 0, doubleAttack: false, attackStyle: 'Random' };
+    this.addWidget('number', 'Duration (s, 0 = infinite)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
+    this.addWidget('toggle', 'Double attack', false, v => this.properties.doubleAttack = !!v);
+    this.addWidget('combo', 'Attack style', 'Random', v => this.properties.attackStyle = v, { values: ['Random', 'Physical', 'Magic'] });
+  }
+  function ActionEvents() {
+    base(this, 'ACTION EVENTS', '#9b79c5');
+    this.properties = { duration: 0, variant: 'Random' };
+    this.addWidget('number', 'Duration (s, 0 = infinite)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
+    this.addWidget('combo', 'Event', 'Random', v => this.properties.variant = v, { values: ['Random', 'A', 'B'] });
+  }
+  function MoveAttack() {
+    base(this, 'MOVE ATTACK', '#b58a56');
+    this.properties = { duration: 0 };
+    this.addWidget('number', 'Duration (s, 0 = infinite)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
+  }
+  function WaitNode() {
+    base(this, 'WAIT', '#6f8c9d');
+    this.properties = { duration: 2 };
+    this.addWidget('number', 'Duration (s)', 2, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: .25 });
+  }
+  function Condition() {
+    base(this, 'CONDITION', '#b18b58', ['True', 'False']);
+    this.properties = { rule: 'Health below 50%' };
+    this.addWidget('combo', 'Rule', 'Health below 50%', v => this.properties.rule = v, { values: ['Health below 50%', 'Health below 25%', 'Player in range', 'Player health below 50%', 'Target alive'] });
+  }
+  function RandomBranch() {
+    base(this, 'RANDOM BRANCH', '#9a79bb', ['Choice A', 'Choice B']);
+    this.properties = { chanceA: 50 };
+    this.addWidget('number', 'A chance (%)', 50, v => this.properties.chanceA = Math.max(0, Math.min(100, Number(v) || 0)), { min: 0, max: 100, step: 5 });
+  }
+  function LoopNode() {
+    base(this, 'LOOP', '#6d9a7e', ['Repeat', 'Done']);
+    this.properties = { iterations: 3 };
+    this.addWidget('number', 'Iterations', 3, v => this.properties.iterations = Math.max(1, Math.floor(Number(v) || 1)), { min: 1, max: 99, step: 1 });
+  }
+  function PhaseTrigger() {
+    base(this, 'PHASE TRIGGER', '#b66f61', ['Phase activated']);
+    this.properties = { threshold: 50, phaseName: 'Phase 2' };
+    this.addWidget('text', 'Phase name', 'Phase 2', v => this.properties.phaseName = v);
+    this.addWidget('number', 'Activate below HP (%)', 50, v => this.properties.threshold = Math.max(1, Math.min(99, Number(v) || 50)), { min: 1, max: 99, step: 1 });
+  }
+  [
+    ['evrend/start', Start], ['evrend/auto_attack', AutoAttacks],
+    ['evrend/action_event', ActionEvents], ['evrend/move_attack', MoveAttack],
+    ['evrend/wait', WaitNode], ['evrend/condition', Condition],
+    ['evrend/random', RandomBranch], ['evrend/loop', LoopNode],
+    ['evrend/phase', PhaseTrigger]
+  ].forEach(([name, ctor]) => LiteGraph.registerNodeType(name, ctor));
+}
+
+function makeDefaultGraph(graph) {
+  graph.clear();
+  const start = LiteGraph.createNode('evrend/start');
+  const auto = LiteGraph.createNode('evrend/auto_attack');
+  graph.add(start); graph.add(auto);
+  start.pos = [80, 170]; auto.pos = [390, 150];
+  start.connect(0, auto, 0);
+}
+
+function createRuntime(getGraphData) {
+  let enabled = true, activeNodeId = null, elapsed = 0;
+  let phaseTriggered = new Set(), loopCounts = new Map(), lastCommand = null;
+  const findNode = (data, id) => data.nodes.find(n => n.id === id);
+  function targetFor(data, node, outputIndex = 0) {
+    const ids = node?.outputs?.[outputIndex]?.links || [];
+    if (!ids.length) return null;
+    const links = Array.isArray(data.links) ? data.links : Object.values(data.links || {});
+    const link = links.find(item => item.id === ids[0]);
+    return link ? link.target_id : null;
+  }
+  function evaluate(rule, context) {
+    if (rule === 'Health below 50%') return context.enemyHp / Math.max(1, context.enemyMaxHp) < .5;
+    if (rule === 'Health below 25%') return context.enemyHp / Math.max(1, context.enemyMaxHp) < .25;
+    if (rule === 'Player health below 50%') return context.playerHp / Math.max(1, context.playerMaxHp) < .5;
+    if (rule === 'Player in range') return context.distance <= 180;
+    if (rule === 'Target alive') return context.enemyHp > 0;
+    return false;
+  }
+  function reset() { activeNodeId = null; elapsed = 0; phaseTriggered.clear(); loopCounts.clear(); lastCommand = null; }
+  function update(dt, context) {
+    if (!enabled) return null;
+    const data = getGraphData();
+    if (!data?.nodes?.length) return null;
+    if (activeNodeId == null) {
+      const start = data.nodes.find(n => n.type === 'evrend/start');
+      activeNodeId = start?.id ?? data.nodes.find(n => n.type !== 'evrend/phase')?.id ?? null;
+    }
+    // Phase triggers are persistent one-way transitions and can interrupt a running behavior.
+    const phaseNodes = data.nodes.filter(n => n.type === 'evrend/phase' && !phaseTriggered.has(n.id))
+      .sort((a, b) => (b.properties?.threshold ?? 50) - (a.properties?.threshold ?? 50));
+    const phase = phaseNodes.find(n => context.enemyHp / Math.max(1, context.enemyMaxHp) * 100 < (n.properties?.threshold ?? 50));
+    if (phase) {
+      phaseTriggered.add(phase.id);
+      activeNodeId = targetFor(data, phase, 0);
+      elapsed = 0;
+    }
+    let guard = 0;
+    while (activeNodeId != null && guard++ < 32) {
+      const node = findNode(data, activeNodeId);
+      if (!node) { activeNodeId = null; break; }
+      const props = node.properties || {};
+      if (node.type === 'evrend/start') {
+        activeNodeId = targetFor(data, node, 0); elapsed = 0; continue;
+      }
+      if (node.type === 'evrend/condition') {
+        activeNodeId = targetFor(data, node, evaluate(props.rule, context) ? 0 : 1); elapsed = 0; continue;
+      }
+      if (node.type === 'evrend/random') {
+        const chance = Math.max(0, Math.min(100, props.chanceA ?? 50));
+        activeNodeId = targetFor(data, node, Math.random() * 100 < chance ? 0 : 1); elapsed = 0; continue;
+      }
+      if (node.type === 'evrend/loop') {
+        const count = loopCounts.get(node.id) || 0;
+        if (count < Math.max(1, props.iterations || 1)) {
+          loopCounts.set(node.id, count + 1); activeNodeId = targetFor(data, node, 0);
+        } else {
+          loopCounts.delete(node.id); activeNodeId = targetFor(data, node, 1);
+        }
+        elapsed = 0; continue;
+      }
+      if (node.type === 'evrend/wait') {
+        elapsed += dt;
+        if (elapsed >= Math.max(0, props.duration || 0)) {
+          activeNodeId = targetFor(data, node, 0); elapsed = 0; continue;
+        }
+        return { mode: 'idle', nodeId: node.id };
+      }
+      if (node.type === 'evrend/auto_attack' || node.type === 'evrend/action_event' || node.type === 'evrend/move_attack') {
+        const mode = node.type === 'evrend/auto_attack' ? 'auto' : node.type === 'evrend/action_event' ? 'events' : 'move';
+        const command = {
+          mode, nodeId: node.id,
+          forcedAttack: node.type === 'evrend/action_event' ? (props.variant === 'Random' ? null : props.variant) : node.type === 'evrend/auto_attack' ? (props.attackStyle === 'Physical' ? 'C' : props.attackStyle === 'Magic' ? 'M' : null) : null,
+          doubleAttack: node.type === 'evrend/auto_attack' && !!props.doubleAttack
+        };
+        if (lastCommand?.nodeId !== node.id) elapsed = 0;
+        lastCommand = command;
+        const duration = Math.max(0, props.duration || 0);
+        if (duration > 0) {
+          elapsed += dt;
+          if (elapsed >= duration) { activeNodeId = targetFor(data, node, 0); elapsed = 0; continue; }
+        }
+        return command;
+      }
+      activeNodeId = targetFor(data, node, 0); elapsed = 0;
+    }
+    return { mode: 'idle', nodeId: null };
+  }
+  return { update, reset, setEnabled(value) { enabled = !!value; if (enabled) reset(); }, isEnabled() { return enabled; } };
+}
+
+export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
+  if (!window.LiteGraph || !window.LGraph || !window.LGraphCanvas) {
+    console.warn('LiteGraph failed to load; NPC behavior graph is unavailable.');
+    return { update: () => null, setEnabled: () => {}, resetRuntime: () => {}, isEnabled: () => false };
+  }
+  registerNodes();
+  const graph = new LGraph();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch {}
+  if (saved?.nodes?.length) graph.configure(saved); else makeDefaultGraph(graph);
+  const runtime = createRuntime(() => graph.serialize());
+
+  const openButton = document.getElementById('behavior-graph-open');
+  const overlay = document.createElement('div');
+  overlay.id = 'behavior-graph-overlay';
+  overlay.innerHTML = `
+    <section class="behavior-window" role="dialog" aria-modal="true" aria-label="NPC Behavior Graph">
+      <header class="behavior-titlebar"><div><strong>EVREND / BEHAVIOR GRAPH</strong><span>NPC logic editor</span></div><div class="behavior-actions"><button type="button" data-action="save">Save &amp; Apply</button><button type="button" data-action="export">Export JSON</button><button type="button" data-action="import">Import JSON</button><button type="button" data-action="close" aria-label="Close editor">×</button></div></header>
+      <div class="behavior-body">
+        <aside class="behavior-library"><div class="behavior-label">ADD NODE</div>
+          <button data-node="evrend/auto_attack">⚔ Auto Attacks</button><button data-node="evrend/action_event">✦ Action Events</button><button data-node="evrend/move_attack">➜ Move Attack</button><button data-node="evrend/wait">◷ Wait</button><button data-node="evrend/condition">◇ Condition</button><button data-node="evrend/random">⑂ Random Branch</button><button data-node="evrend/loop">↻ Loop</button><button data-node="evrend/phase">◉ Phase Trigger</button>
+          <p>Scroll to zoom. Drag empty space to pan. Drag sockets to connect nodes. Right-click a node for options.</p>
+        </aside>
+        <div class="behavior-canvas-wrap"><canvas class="behavior-canvas"></canvas><div class="behavior-canvas-tools"><button data-action="fit">Fit</button><button data-action="zoom-out">−</button><button data-action="zoom-in">+</button></div></div>
+        <aside class="behavior-help"><div class="behavior-label">WORKFLOW</div><p><b>Start</b> is the entry point. Connect its output to the first behavior node.</p><p>Action nodes run continuously when duration is 0. Set a duration to advance to the next connected node.</p><p><b>Phase Trigger</b> watches boss health independently. When its threshold is crossed, execution jumps to its connected output and the phase stays activated.</p><p>Condition, Random, and Loop nodes route execution through their output sockets.</p><div class="behavior-runtime-status">GRAPH RUNTIME: ACTIVE</div></aside>
+      </div>
+      <footer class="behavior-footer"><span class="behavior-node-count">0 nodes</span><span>Graph changes take effect when saved.</span><span class="behavior-footer-spacer"></span><span class="behavior-status">Ready</span></footer>
+      <input class="behavior-file-input" type="file" accept="application/json,.json" hidden>
+    </section>`;
+  document.body.appendChild(overlay);
+  const windowEl = overlay.querySelector('.behavior-window');
+  const canvasEl = overlay.querySelector('.behavior-canvas');
+  const graphCanvas = new LGraphCanvas(canvasEl, graph);
+  graphCanvas.allow_dragcanvas = true; graphCanvas.allow_zoom = true; graphCanvas.show_info = false;
+  graphCanvas.clear_background_color = '#0b1119'; graphCanvas.render_canvas_border = false;
+  const countEl = overlay.querySelector('.behavior-node-count');
+  const statusEl = overlay.querySelector('.behavior-status');
+  let previousPaused = false;
+  function refresh() { countEl.textContent = graph._nodes.length + ' nodes'; graphCanvas.setDirty(true, true); }
+  function open() {
+    previousPaused = !!(window.__evrendIsPaused && window.__evrendIsPaused());
+    overlay.classList.add('open');
+    onPauseChange(true);
+    resize(); graphCanvas.setDirty(true, true);
+  }
+  function close() { overlay.classList.remove('open'); onPauseChange(previousPaused); }
+  openButton?.addEventListener('click', open);
+  overlay.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const action = button.dataset.action;
+    if (action === 'close') close();
+    else if (action === 'fit') graphCanvas.setZoom(.72, [canvasEl.width / 2, canvasEl.height / 2]);
+    else if (action === 'zoom-in') graphCanvas.setZoom(Math.min(2, graphCanvas.ds.scale * 1.2), [canvasEl.width / 2, canvasEl.height / 2]);
+    else if (action === 'zoom-out') graphCanvas.setZoom(Math.max(.2, graphCanvas.ds.scale / 1.2), [canvasEl.width / 2, canvasEl.height / 2]);
+    else if (action === 'save') {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(graph.serialize())); runtime.setEnabled(true); statusEl.textContent = 'Saved · graph active'; overlay.querySelector('.behavior-runtime-status').textContent = 'GRAPH RUNTIME: ACTIVE'; }
+      catch { statusEl.textContent = 'Could not save graph'; }
+    } else if (action === 'export') {
+      const blob = new Blob([JSON.stringify(graph.serialize(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'evrend-behavior-graph.json'; a.click(); URL.revokeObjectURL(url);
+    } else if (action === 'import') overlay.querySelector('.behavior-file-input').click();
+    else if (button.dataset.node) {
+      const node = LiteGraph.createNode(button.dataset.node);
+      if (node) { graph.add(node); node.pos = [120 + Math.random() * 180, 100 + Math.random() * 240]; graphCanvas.selectNodes([node]); refresh(); }
+    }
+  });
+  overlay.querySelector('.behavior-file-input').addEventListener('change', async event => {
+    const file = event.target.files?.[0]; if (!file) return;
+    try { const data = JSON.parse(await file.text()); if (!Array.isArray(data.nodes)) throw new Error('Invalid graph'); graph.configure(data); runtime.reset(); refresh(); statusEl.textContent = 'Imported · save to apply'; }
+    catch { statusEl.textContent = 'Invalid graph JSON'; }
+    event.target.value = '';
+  });
+  let drag = null;
+  overlay.querySelector('.behavior-titlebar').addEventListener('pointerdown', event => {
+    if (event.target.closest('button')) return;
+    const rect = windowEl.getBoundingClientRect(); drag = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    overlay.setPointerCapture(event.pointerId);
+  });
+  overlay.addEventListener('pointermove', event => {
+    if (!drag) return;
+    windowEl.style.left = Math.max(0, Math.min(window.innerWidth - 260, event.clientX - drag.x)) + 'px';
+    windowEl.style.top = Math.max(0, Math.min(window.innerHeight - 120, event.clientY - drag.y)) + 'px';
+    windowEl.style.transform = 'none';
+  });
+  overlay.addEventListener('pointerup', () => drag = null);
+  window.addEventListener('keydown', event => { if (overlay.classList.contains('open') && event.key === 'Escape') { event.preventDefault(); close(); } });
+  function resize() {
+    const rect = canvasEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    canvasEl.width = Math.max(1, Math.floor(rect.width * dpr)); canvasEl.height = Math.max(1, Math.floor(rect.height * dpr));
+    graphCanvas.resize();
+  }
+  new ResizeObserver(resize).observe(overlay.querySelector('.behavior-canvas-wrap'));
+  graphCanvas.onNodeSelected = () => { statusEl.textContent = 'Node selected'; };
+  graphCanvas.onNodeDeselected = () => { statusEl.textContent = 'Ready'; };
+  refresh(); resize();
+  return {
+    update: runtime.update,
+    resetRuntime: runtime.reset,
+    setEnabled(value) { runtime.setEnabled(value); overlay.querySelector('.behavior-runtime-status').textContent = value ? 'GRAPH RUNTIME: ACTIVE' : 'GRAPH RUNTIME: DISABLED · MANUAL CONTROLS'; },
+    isEnabled: runtime.isEnabled
+  };
+}
