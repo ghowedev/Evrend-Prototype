@@ -334,17 +334,30 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('wheel',event=>{event.preventDefault();cameraRadius=Math.max(8.5,Math.min(24,cameraRadius*Math.exp(event.deltaY*.001)));},{passive:false});
 
-const damageDebugPanel = document.createElement('div');
+const damageDebugPanel = document.createElement('textarea');
 damageDebugPanel.id = 'damage-debug-panel';
+damageDebugPanel.setAttribute('aria-label','Damage diagnostic log. Read-only; select and copy text.');
+damageDebugPanel.readOnly = true;
+damageDebugPanel.spellcheck = false;
+damageDebugPanel.value = 'DAMAGE DIAGNOSTICS\\nWaiting for incoming hits…';
 Object.assign(damageDebugPanel.style, {
   position:'fixed', right:'12px', top:'12px', zIndex:'10000',
-  width:'min(390px, calc(100vw - 24px))', maxHeight:'42vh', overflowY:'auto',
-  padding:'10px 12px', background:'rgba(12,17,16,.94)', color:'#e9eee5',
-  border:'1px solid #87958a', borderRadius:'6px', font:'12px/1.45 ui-monospace, monospace',
-  whiteSpace:'pre-wrap', pointerEvents:'none', boxShadow:'0 3px 14px rgba(0,0,0,.35)'
+  width:'min(460px, calc(100vw - 24px))', height:'min(320px, 42vh)',
+  padding:'10px 12px', boxSizing:'border-box', background:'rgba(12,17,16,.96)',
+  color:'#e9eee5', border:'1px solid #87958a', borderRadius:'6px',
+  font:'12px/1.5 ui-monospace, monospace', whiteSpace:'pre',
+  resize:'both', pointerEvents:'auto', boxShadow:'0 3px 14px rgba(0,0,0,.35)',
+  display:'none', userSelect:'text'
 });
-damageDebugPanel.textContent = 'DAMAGE DIAGNOSTICS\\nWaiting for incoming hits…';
 document.body.appendChild(damageDebugPanel);
+window.addEventListener('keydown', event => {
+  // Ctrl+Shift+F3 is intentionally used instead of F3, which Edge reserves for Find Next.
+  if (event.code === 'F3' && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey) {
+    event.preventDefault();
+    damageDebugPanel.style.display = damageDebugPanel.style.display === 'none' ? 'block' : 'none';
+    if (damageDebugPanel.style.display === 'block') damageDebugPanel.focus();
+  }
+});
 let damageDebugCount = 0;
 const damageDebugEvents = [];
 function receivePlayerDamage(amount, damageClass = 'action') {
@@ -372,7 +385,7 @@ function receivePlayerDamage(amount, damageClass = 'action') {
     `HP ${hpBefore} → ${player.hp}`
   );
   if (damageDebugEvents.length > 6) damageDebugEvents.length = 6;
-  damageDebugPanel.textContent = `DAMAGE DIAGNOSTICS · ${damageDebugCount} hit(s)\\n` + damageDebugEvents.join('\\n------------------------------\\n');
+  damageDebugPanel.value = `DAMAGE DIAGNOSTICS · ${damageDebugCount} hit(s)\\n` + damageDebugEvents.join('\\n------------------------------\\n');
   return dealt;
 }
 function fireFireball(){
