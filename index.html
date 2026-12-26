@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Evrend — Combat Prototype</title>
-  <link rel="stylesheet" href="./css/main.css?v=0.34">
+  <link rel="stylesheet" href="./css/main.css?v=0.35">
   <link rel="stylesheet" href="./css/ui.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/css/litegraph.css">
 
@@ -12,7 +12,8 @@
 <body>
 <div id="debug-panel" aria-label="Development controls">
   <section id="debug-tools" aria-label="Dev tools">
-    <strong>DEV TOOLS</strong>
+    <button type="button" class="panel-section-toggle" id="dev-tools-toggle" aria-expanded="true">DEV TOOLS</button>
+    <div class="dev-tools-body">
     <div id="npc-control-mode" role="group" aria-label="NPC control mode">
       <button type="button" data-npc-control="graph" class="active" aria-pressed="true">Behavior Graph</button>
       <button type="button" data-npc-control="debug" aria-pressed="false">Debug NPC</button>
@@ -26,7 +27,8 @@
       </div>
       <div id="auto-attack-options"><button type="button" id="double-auto-toggle" aria-pressed="false">Double: OFF</button></div>
       <div id="event-attack-buttons" hidden><button type="button" data-attack="A">A</button><button type="button" data-attack="B">B</button></div>
-    </section>
+      </div>
+  </section>
     <div class="panel-divider"></div>
     <div id="dev-quick-actions" aria-label="Development actions">
       <button type="button" id="reset">Reset Scene</button>
@@ -81,7 +83,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.34</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.35</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -116,6 +118,6 @@
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
 <script src="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/build/litegraph.min.js"></script>
-  <script type="module" src="./js/main.js?v=0.34"></script>
+  <script type="module" src="./js/main.js?v=0.35"></script>
 </body>
 </html>
