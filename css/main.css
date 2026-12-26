@@ -259,3 +259,26 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
   background:#24384c; color:#e7eff8; font:600 11px system-ui,sans-serif; cursor:pointer;
 }
 .behavior-value-actions button[type="submit"] { background:#31516b; border-color:#80b5db; }
+
+/* Keep Reset, Test Play and Add Surge together as one action group. */
+#dev-quick-actions {
+  display:grid;
+  grid-template-columns:1fr;
+  gap:7px;
+  width:100%;
+}
+#dev-quick-actions #reset,
+#dev-quick-actions #debug-testplay,
+#dev-quick-actions #dev-add-surge {
+  position:static !important;
+  inset:auto !important;
+  transform:none !important;
+  float:none !important;
+  display:block !important;
+  order:initial !important;
+  width:100% !important;
+  min-width:0;
+  margin:0 !important;
+  box-sizing:border-box;
+}
+#debug-tools > .panel-divider:first-of-type { margin-top:2px; }
