@@ -204,7 +204,7 @@ function createRuntime(getGraphData) {
 export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   if (!window.LiteGraph || !window.LGraph || !window.LGraphCanvas) {
     console.warn('LiteGraph failed to load; NPC behavior graph is unavailable.');
-    return { update: () => null, setEnabled: () => {}, resetRuntime: () => {}, isEnabled: () => false };
+    return { update: () => null, setEnabled: () => {}, resetRuntime: () => {}, isEnabled: () => false, getStatus: () => ({ state: 'unavailable', nodeTitle: 'LiteGraph failed to load', mode: '—' }) };
   }
   registerNodes();
   const graph = new LGraph();
@@ -300,6 +300,8 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   const statusTimer = window.setInterval(() => {
     const state = runtime.getStatus();
     runtimeDetailEl.textContent = `Node: ${state.nodeTitle} · Mode: ${state.mode} · ${state.state}`;
+    const banner = overlay.querySelector('.behavior-runtime-status');
+    banner.textContent = `GRAPH RUNTIME: ${state.state.toUpperCase()}`;
   }, 250);
   refresh(); resize();
   return {
