@@ -888,3 +888,21 @@ function setNpcControlMode(mode) {
 graphModeButton.addEventListener('click', () => setNpcControlMode('graph'));
 debugModeButton.addEventListener('click', () => setNpcControlMode('debug'));
 setNpcControlMode('graph');
+const uiOptions = document.getElementById('ui-options');
+const uiOptionsToggle = uiOptions.querySelector('.panel-section-toggle');
+uiOptionsToggle.addEventListener('click', () => {
+  const expanded = uiOptionsToggle.getAttribute('aria-expanded') !== 'true';
+  uiOptionsToggle.setAttribute('aria-expanded', String(expanded));
+  uiOptions.classList.toggle('expanded', expanded);
+  uiOptions.querySelector('.ui-options-body').hidden = !expanded;
+});
+const attackRangeToggle = document.getElementById('attack-range-toggle');
+function syncAttackRangeToggle() {
+  attackRangeToggle.textContent = showAttackRange ? 'ON' : 'OFF';
+  attackRangeToggle.setAttribute('aria-pressed', String(showAttackRange));
+}
+attackRangeToggle.addEventListener('click', () => {
+  showAttackRange = !showAttackRange;
+  syncAttackRangeToggle();
+});
+syncAttackRangeToggle();
