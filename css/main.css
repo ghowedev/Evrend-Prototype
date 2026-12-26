@@ -104,3 +104,16 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
 .behavior-node-count { color:#d5e1ed; font-weight:700; }
 @media(max-width:900px) { .behavior-body { grid-template-columns:150px minmax(0,1fr); } .behavior-help { display:none; } .behavior-actions button[data-action="import"] { display:none; } }
 @media(max-width:600px) { .behavior-window { width:100vw; height:100vh; border-radius:0; } .behavior-library { width:125px; } .behavior-body { grid-template-columns:125px minmax(0,1fr); } .behavior-actions button[data-action="export"] { display:none; } .behavior-titlebar { padding:0 8px; } }
+
+/* NPC control mode selector and compact legacy debug controls */
+#debug-panel { gap:8px; }
+#debug-tools { display:flex; flex-direction:column; align-items:stretch; gap:7px; }
+#debug-tools > strong { margin-bottom:1px; }
+#npc-control-mode { display:grid; grid-template-columns:1fr 1fr; gap:5px; width:100%; }
+#debug-panel #npc-control-mode button { min-width:0; padding:7px 5px; font-size:10px; }
+#debug-panel #npc-control-mode button.active { background:#31516b; border-color:#80b5db; color:#f1f7ff; box-shadow:0 0 8px #5a9ac633; }
+#debug-attacks[hidden] { display:none !important; }
+#debug-attacks { padding-top:7px; border-top:1px solid #596657; }
+#debug-attacks .debug-main-modes { display:grid; grid-template-columns:1fr; gap:5px; }
+#debug-attacks .debug-main-modes button { width:100%; }
+#debug-attacks #auto-attack-options button,#debug-attacks #event-attack-buttons button { min-width:0; }
