@@ -334,20 +334,45 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('wheel',event=>{event.preventDefault();cameraRadius=Math.max(8.5,Math.min(24,cameraRadius*Math.exp(event.deltaY*.001)));},{passive:false});
 
+const damageDebugPanel = document.createElement('div');
+damageDebugPanel.id = 'damage-debug-panel';
+Object.assign(damageDebugPanel.style, {
+  position:'fixed', right:'12px', top:'12px', zIndex:'10000',
+  width:'min(390px, calc(100vw - 24px))', maxHeight:'42vh', overflowY:'auto',
+  padding:'10px 12px', background:'rgba(12,17,16,.94)', color:'#e9eee5',
+  border:'1px solid #87958a', borderRadius:'6px', font:'12px/1.45 ui-monospace, monospace',
+  whiteSpace:'pre-wrap', pointerEvents:'none', boxShadow:'0 3px 14px rgba(0,0,0,.35)'
+});
+damageDebugPanel.textContent = 'DAMAGE DIAGNOSTICS\\nWaiting for incoming hits…';
+document.body.appendChild(damageDebugPanel);
+let damageDebugCount = 0;
+const damageDebugEvents = [];
 function receivePlayerDamage(amount, damageClass = 'action') {
+  const hpBefore = player.hp;
+  const offhandAtImpact = selectedOffhand;
+  const weaponAtImpact = selectedWeapon;
   const physicalAuto = damageClass === 'physicalAuto';
   const physicalAction = damageClass === 'physicalAction';
   const magic = damageClass === 'magic';
-  const shieldChip = physicalAuto && selectedOffhand === 'shield';
+  const shieldChip = physicalAuto && offhandAtImpact === 'shield';
   let dealt = amount;
-  if (physicalAuto && selectedOffhand === 'shield') dealt = amount * 0.2;
-  else if (physicalAction && selectedOffhand === 'shield') dealt = 0;
-  else if (magic && selectedOffhand === 'ward') dealt = 0;
+  if (physicalAuto && offhandAtImpact === 'shield') dealt = amount * 0.2;
+  else if (physicalAction && offhandAtImpact === 'shield') dealt = 0;
+  else if (magic && offhandAtImpact === 'ward') dealt = 0;
   if (dealt > 0) {
     player.hp = Math.max(0, player.hp - dealt);
     showPlayerResourceHud();
     addHitsplat(player.x, player.y, Math.round(dealt), 'player', shieldChip);
   }
+  const actualLoss = hpBefore - player.hp;
+  damageDebugCount++;
+  damageDebugEvents.unshift(
+    `#${damageDebugCount} ${damageClass} | ${weaponAtImpact} + ${offhandAtImpact || 'none'}\\n` +
+    `incoming ${amount} → calculated ${dealt} → HP lost ${actualLoss}\\n` +
+    `HP ${hpBefore} → ${player.hp}`
+  );
+  if (damageDebugEvents.length > 6) damageDebugEvents.length = 6;
+  damageDebugPanel.textContent = `DAMAGE DIAGNOSTICS · ${damageDebugCount} hit(s)\\n` + damageDebugEvents.join('\\n------------------------------\\n');
   return dealt;
 }
 function fireFireball(){
