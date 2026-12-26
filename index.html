@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Evrend — Combat Prototype</title>
-  <link rel="stylesheet" href="./css/main.css?v=0.35">
+  <link rel="stylesheet" href="./css/main.css?v=0.36">
   <link rel="stylesheet" href="./css/ui.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/css/litegraph.css">
 
@@ -27,8 +27,7 @@
       </div>
       <div id="auto-attack-options"><button type="button" id="double-auto-toggle" aria-pressed="false">Double: OFF</button></div>
       <div id="event-attack-buttons" hidden><button type="button" data-attack="A">A</button><button type="button" data-attack="B">B</button></div>
-      </div>
-  </section>
+    </section>
     <div class="panel-divider"></div>
     <div id="dev-quick-actions" aria-label="Development actions">
       <button type="button" id="reset">Reset Scene</button>
@@ -40,6 +39,7 @@
       <label for="player-speed-input">Player movement speed</label>
       <input id="player-speed-input" type="number" min="50" max="600" step="5" value="155">
     </section>
+    </div>
   </section>
   <section id="ui-options" aria-label="UI options">
     <button type="button" class="panel-section-toggle" aria-expanded="false">UI OPTIONS</button>
@@ -83,7 +83,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.35</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.36</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -118,6 +118,6 @@
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
 <script src="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/build/litegraph.min.js"></script>
-  <script type="module" src="./js/main.js?v=0.35"></script>
+  <script type="module" src="./js/main.js?v=0.36"></script>
 </body>
 </html>
