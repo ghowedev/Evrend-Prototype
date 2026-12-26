@@ -399,7 +399,7 @@ function receivePlayerDamage(amount, damageClass = 'action') {
   const shieldChip = physicalAutoMelee && offhandAtImpact === 'shield';
   let dealt = amount;
   if (physicalAutoMelee && offhandAtImpact === 'shield') dealt = amount * 0.2;
-  else if ((physicalAutoProjectile || physicalAction) && offhandAtImpact === 'shield') dealt = 0;
+  else if (physicalAutoProjectile && offhandAtImpact === 'shield') dealt = 0;
   else if (magic && offhandAtImpact === 'ward') dealt = 0;
   if (dealt > 0) {
     player.hp = Math.max(0, player.hp - dealt);
