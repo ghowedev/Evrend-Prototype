@@ -917,3 +917,13 @@ uiOptionsToggle.addEventListener('click', () => {
   uiOptions.querySelector('.ui-options-body').hidden = !expanded;
 });
 
+
+const devToolsSection = document.getElementById('debug-tools');
+const devToolsToggle = document.getElementById('dev-tools-toggle');
+const devToolsBody = devToolsSection.querySelector('.dev-tools-body');
+devToolsToggle.addEventListener('click', () => {
+  const expanded = devToolsToggle.getAttribute('aria-expanded') !== 'true';
+  devToolsToggle.setAttribute('aria-expanded', String(expanded));
+  devToolsSection.classList.toggle('collapsed', !expanded);
+  devToolsBody.hidden = !expanded;
+});
