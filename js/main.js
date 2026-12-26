@@ -641,7 +641,7 @@ function update(dt) {
             enemyCharge = null;
           } else {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=280;
-            projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:22,damage:180,type:'magicOrb',damageClass:'magic',remaining:1.25});if(enemyCharge.willDouble)pendingDoubleAuto={style:'C',remaining:.4};enemyCharge=null;
+            projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:22,damage:180,type:'magicOrb',damageClass:'action',remaining:1.25});if(enemyCharge.willDouble)pendingDoubleAuto={style:'C',remaining:.4};enemyCharge=null;
           }
           if (!enemyCharge && !laserBeam) shotTimer = 3;
         }
