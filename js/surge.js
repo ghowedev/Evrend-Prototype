@@ -12,7 +12,7 @@ export function createSurgeSystem({player,explosions,updateHud}){
   return {
     get value(){return value;},
     get active(){return active;},
-    add(damage){value=Math.min(100,value+Math.max(1,Math.floor(damage*.03)));sync();},
+    add(damage){value=Math.min(100,value+3*Math.max(1,Math.floor(damage*.03)));sync();},
     addFlat(amount){value=Math.min(100,value+amount);sync();},
     consume(cost){value=Math.max(0,value-cost);if(value===0)active=false;sync();},
     consumeWeaponAttack(weapon){
