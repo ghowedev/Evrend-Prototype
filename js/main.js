@@ -867,6 +867,7 @@ function setNpcControlMode(mode) {
   debugModeButton.classList.toggle('active', !useGraph);
   debugModeButton.setAttribute('aria-pressed', String(!useGraph));
   legacyNpcControls.hidden = useGraph;
+  document.getElementById('graph-options').hidden = !useGraph;
   if (useGraph) {
     behaviorGraphController?.setEnabled(true);
     activeBehaviorNodeId = null;
