@@ -252,6 +252,7 @@ testPlayButton.addEventListener('click', () => {
 });
 document.querySelectorAll('#debug-attacks [data-attack]').forEach(button => {
   button.addEventListener('click', () => {
+    if (document.querySelector('[data-npc-control="debug"]')?.getAttribute('aria-pressed') !== 'true') return;
     behaviorGraphController?.setEnabled(false);
     const selected = button.dataset.attack;
     forcedAttack = forcedAttack === selected ? null : selected;
@@ -263,6 +264,7 @@ document.querySelectorAll('#debug-attacks [data-attack]').forEach(button => {
   });
 });
 document.querySelectorAll('#debug-attacks [data-mode]').forEach(button=>button.addEventListener('click',()=>{
+  if (document.querySelector('[data-npc-control="debug"]')?.getAttribute('aria-pressed') !== 'true') return;
   behaviorGraphController?.setEnabled(false);
   npcAttackMode=button.dataset.mode;forcedAttack=null;
   document.querySelectorAll('#debug-attacks [data-mode]').forEach(item=>{const active=item.dataset.mode===npcAttackMode;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});
@@ -270,7 +272,7 @@ document.querySelectorAll('#debug-attacks [data-mode]').forEach(button=>button.a
   document.getElementById('auto-attack-options').hidden=npcAttackMode!=='auto';
   if(npcAttackMode==='move'){enemyCharge=null;laserBeam=null;npcMoveAttack={phase:'approach',timer:5,punchTimer:0};shotTimer=3;}
 }));
-document.getElementById('double-auto-toggle').addEventListener('click',event=>{behaviorGraphController?.setEnabled(false);doubleAutoAlways=!doubleAutoAlways;event.currentTarget.textContent=`Double: ${doubleAutoAlways?'ON':'OFF'}`;event.currentTarget.classList.toggle('active',doubleAutoAlways);event.currentTarget.setAttribute('aria-pressed',String(doubleAutoAlways));});
+document.getElementById('double-auto-toggle').addEventListener('click',event=>{if (document.querySelector('[data-npc-control="debug"]')?.getAttribute('aria-pressed') !== 'true') return;behaviorGraphController?.setEnabled(false);doubleAutoAlways=!doubleAutoAlways;event.currentTarget.textContent=`Double: ${doubleAutoAlways?'ON':'OFF'}`;event.currentTarget.classList.toggle('active',doubleAutoAlways);event.currentTarget.setAttribute('aria-pressed',String(doubleAutoAlways));});
 
 function canvasPoint(event) {
   const r=canvas.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;
@@ -854,3 +856,35 @@ behaviorGraphController = initializeBehaviorGraph({
     if (paused) { keyState.clear(); spellPointerHold = null; hideSpellCancel(); }
   }
 });
+
+const graphModeButton = document.querySelector('[data-npc-control="graph"]');
+const debugModeButton = document.querySelector('[data-npc-control="debug"]');
+const legacyNpcControls = document.getElementById('debug-attacks');
+function setNpcControlMode(mode) {
+  const useGraph = mode === 'graph';
+  graphModeButton.classList.toggle('active', useGraph);
+  graphModeButton.setAttribute('aria-pressed', String(useGraph));
+  debugModeButton.classList.toggle('active', !useGraph);
+  debugModeButton.setAttribute('aria-pressed', String(!useGraph));
+  legacyNpcControls.hidden = useGraph;
+  if (useGraph) {
+    behaviorGraphController?.setEnabled(true);
+    activeBehaviorNodeId = null;
+  } else {
+    behaviorGraphController?.setEnabled(false);
+    enemyCharge = null; laserBeam = null; pendingDoubleAuto = null;
+    npcAttackMode = 'auto'; forcedAttack = null; doubleAutoAlways = false;
+    document.querySelectorAll('#debug-attacks [data-mode]').forEach(item => {
+      const active = item.dataset.mode === 'auto';
+      item.classList.toggle('active', active); item.setAttribute('aria-pressed', String(active));
+    });
+    document.getElementById('event-attack-buttons').hidden = true;
+    document.getElementById('auto-attack-options').hidden = false;
+    const doubleButton = document.getElementById('double-auto-toggle');
+    doubleButton.textContent = 'Double: OFF'; doubleButton.classList.remove('active'); doubleButton.setAttribute('aria-pressed', 'false');
+    shotTimer = .35;
+  }
+}
+graphModeButton.addEventListener('click', () => setNpcControlMode('graph'));
+debugModeButton.addEventListener('click', () => setNpcControlMode('debug'));
+setNpcControlMode('graph');
