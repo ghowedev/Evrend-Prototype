@@ -351,8 +351,8 @@ Object.assign(damageDebugPanel.style, {
 });
 document.body.appendChild(damageDebugPanel);
 window.addEventListener('keydown', event => {
-  // Ctrl+Shift+S toggles diagnostics without using Edge's F3 find shortcut.
-  if (event.code === 'KeyS' && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey) {
+  // Ctrl+Alt+X toggles diagnostics.
+  if (event.code === 'KeyX' && event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey) {
     event.preventDefault();
     damageDebugPanel.style.display = damageDebugPanel.style.display === 'none' ? 'block' : 'none';
     if (damageDebugPanel.style.display === 'block') damageDebugPanel.focus();
