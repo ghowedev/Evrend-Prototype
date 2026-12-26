@@ -336,8 +336,9 @@ canvas.addEventListener('wheel',event=>{event.preventDefault();cameraRadius=Math
 
 function receivePlayerDamage(amount, physical = false, meleeAuto = false) {
   const shieldChip = physical && meleeAuto && selectedOffhand==='shield';
-  const blockPercent = physical ? (selectedOffhand==='shield'?(meleeAuto?.8:1):0) : (selectedOffhand==='ward'?1:0);
-  const dealt = blockedDamage(amount, blockPercent);
+  const dealt = physical
+    ? (selectedOffhand==='shield' ? amount * (meleeAuto ? 0.2 : 0) : amount)
+    : (selectedOffhand==='ward' ? 0 : amount);
   if (dealt > 0) {
     player.hp = Math.max(0, player.hp - dealt);
     showPlayerResourceHud();
@@ -565,11 +566,11 @@ function update(dt) {
           } else if(enemyCharge.attack==='C') {
             // Fast homing arrow: tracks the player and resolves a guaranteed hit.
             projectiles.push({x:enemy.x,y:enemy.y,vx:0,vy:0,radius:8,damage:300,type:'homing',remaining:1.25});
-            if(enemyCharge.willDouble)pendingDoubleAuto={style:'C',remaining:.4};
+            if(enemyCharge.willDouble)pendingDoubleAuto={style:'M',remaining:.4};
             enemyCharge = null;
           } else {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=280;
-            projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:22,damage:180,type:'magicOrb',remaining:1.25});if(enemyCharge.willDouble)pendingDoubleAuto={style:'M',remaining:.4};enemyCharge=null;
+            projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:22,damage:180,type:'magicOrb',remaining:1.25});if(enemyCharge.willDouble)pendingDoubleAuto={style:'C',remaining:.4};enemyCharge=null;
           }
           if (!enemyCharge && !laserBeam) shotTimer = 3;
         }
