@@ -207,6 +207,8 @@ window.addEventListener('keydown', event => {
   else if (key === '2') selectWeapon('crossbow');
   else if (key === '3') selectWeapon('hammer');
   else if (key === '4') selectWeapon('staff');
+  else if (key === 'q') selectOffhand('shield');
+  else if (key === 'e') selectOffhand('ward');
 });
 window.addEventListener('pointerdown',event=>{if(event.button===3){event.preventDefault();selectOffhand('shield');}else if(event.button===4){event.preventDefault();selectOffhand('ward');}},true);
 window.addEventListener('keyup', event => {
