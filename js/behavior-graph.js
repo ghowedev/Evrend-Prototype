@@ -19,13 +19,13 @@ function registerNodes() {
   function ActionEvents() {
     base(this, 'ACTION EVENTS', '#9b79c5');
     this.properties = { duration: 0, variant: 'Random' };
-    this.addWidget('number', 'Duration (s, 0 = infinite)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
+    this.addWidget('number', 'Duration (s)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
     this.addWidget('combo', 'Variant', 'Random', v => this.properties.variant = v, { values: ['Random', 'A', 'B'] });
   }
   function MoveAttack() {
     base(this, 'MOVE ATTACK', '#b58a56');
     this.properties = { duration: 0 };
-    this.addWidget('number', 'Duration (s, 0 = infinite)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
+    this.addWidget('number', 'Duration (s)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
   }
   function WaitNode() {
     base(this, 'WAIT', '#6f8c9d');
