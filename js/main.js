@@ -334,11 +334,15 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('wheel',event=>{event.preventDefault();cameraRadius=Math.max(8.5,Math.min(24,cameraRadius*Math.exp(event.deltaY*.001)));},{passive:false});
 
-function receivePlayerDamage(amount, physical = false, meleeAuto = false) {
-  const shieldChip = physical && meleeAuto && selectedOffhand==='shield';
-  const dealt = physical
-    ? (selectedOffhand==='shield' ? amount * (meleeAuto ? 0.2 : 0) : amount)
-    : (selectedOffhand==='ward' ? 0 : amount);
+function receivePlayerDamage(amount, damageClass = 'action') {
+  const physicalAuto = damageClass === 'physicalAuto';
+  const physicalAction = damageClass === 'physicalAction';
+  const magic = damageClass === 'magic';
+  const shieldChip = physicalAuto && selectedOffhand === 'shield';
+  let dealt = amount;
+  if (physicalAuto && selectedOffhand === 'shield') dealt = amount * 0.2;
+  else if (physicalAction && selectedOffhand === 'shield') dealt = 0;
+  else if (magic && selectedOffhand === 'ward') dealt = 0;
   if (dealt > 0) {
     player.hp = Math.max(0, player.hp - dealt);
     showPlayerResourceHud();
@@ -494,7 +498,7 @@ function update(dt) {
   player.y = Math.max(player.radius+3, Math.min(900-player.radius-3, player.y));
 
   // NPC attack cycle: action events or homing physical/magical auto attacks.
-  if(pendingDoubleAuto){pendingDoubleAuto.remaining-=dt;if(pendingDoubleAuto.remaining<=0){const style=pendingDoubleAuto.style,dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=style==='C'?260:220;projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:style==='C'?8:22,damage:style==='C'?300:180,type:style==='C'?'homing':'magicOrb',remaining:1.25});pendingDoubleAuto=null;shotTimer=3;}}
+  if(pendingDoubleAuto){pendingDoubleAuto.remaining-=dt;if(pendingDoubleAuto.remaining<=0){const style=pendingDoubleAuto.style,dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=style==='C'?260:220;projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:style==='C'?8:22,damage:style==='C'?300:180,type:style==='C'?'homing':'magicOrb',damageClass:style==='C'?'physicalAuto':'magic',remaining:1.25});pendingDoubleAuto=null;shotTimer=3;}}
   if(npcAttackMode==='move'&&enemy.hp>0){
     if(npcMoveAttack.phase==='approach'){
       npcMoveAttack.timer-=dt;
@@ -510,7 +514,7 @@ function update(dt) {
     }else if(npcMoveAttack.phase==='telegraph'){
       npcMoveAttack.punchTimer-=dt;
       if(npcMoveAttack.punchTimer<=0){
-        receivePlayerDamage(npcPunchDamage,true);
+        receivePlayerDamage(npcPunchDamage,'physicalAction');
         explosions.push({x:player.x,y:player.y,age:0,type:'homing'});
         enemyCharge=null;npcMoveAttack.phase='pause';npcMoveAttack.timer=2;
       }
@@ -565,12 +569,12 @@ function update(dt) {
             enemyCharge = null;
           } else if(enemyCharge.attack==='C') {
             // Fast homing arrow: tracks the player and resolves a guaranteed hit.
-            projectiles.push({x:enemy.x,y:enemy.y,vx:0,vy:0,radius:8,damage:300,type:'homing',remaining:1.25});
+            projectiles.push({x:enemy.x,y:enemy.y,vx:0,vy:0,radius:8,damage:300,type:'homing',damageClass:'physicalAuto',remaining:1.25});
             if(enemyCharge.willDouble)pendingDoubleAuto={style:'M',remaining:.4};
             enemyCharge = null;
           } else {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=280;
-            projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:22,damage:180,type:'magicOrb',remaining:1.25});if(enemyCharge.willDouble)pendingDoubleAuto={style:'C',remaining:.4};enemyCharge=null;
+            projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:22,damage:180,type:'magicOrb',damageClass:'magic',remaining:1.25});if(enemyCharge.willDouble)pendingDoubleAuto={style:'C',remaining:.4};enemyCharge=null;
           }
           if (!enemyCharge && !laserBeam) shotTimer = 3;
         }
@@ -593,7 +597,7 @@ function update(dt) {
         ? (d < 900 && Math.abs(delta) < Math.atan2(laserBeam.width/2 + player.radius, Math.max(1,d)))
         : (d < 560 && Math.abs(delta) < 0.58);
       if (inBeam) {
-        receivePlayerDamage(laserBeam.damage, false);
+        receivePlayerDamage(laserBeam.damage,'magic');
         explosions.push({x:player.x,y:player.y,age:0,type:isFastA?'fastA':'laser'});
         laserBeam.hit=true;
       }
@@ -637,7 +641,7 @@ function update(dt) {
       p.x+=p.vx*dt; p.y+=p.vy*dt;
       p.remaining=Math.max(0,p.remaining-dt);
       if (Math.hypot(player.x-p.x,player.y-p.y) <= player.radius+p.radius) {
-        receivePlayerDamage(p.damage, p.type==='homing', p.type==='homing');
+        receivePlayerDamage(p.damage, p.damageClass || (p.type==='homing'?'physicalAuto':'magic'));
         explosions.push({x:player.x,y:player.y,age:0,type:p.type}); projectiles.splice(i,1);
       } else if (p.x<-30||p.x>930||p.y<-30||p.y>930) projectiles.splice(i,1);
     } else {
@@ -653,7 +657,7 @@ function update(dt) {
       }
       p.x+=p.vx*dt; p.y+=p.vy*dt;
       if (Math.hypot(p.x-player.x,p.y-player.y) <= p.radius+player.radius) {
-        receivePlayerDamage(p.damage, false);
+        receivePlayerDamage(p.damage,'magic');
         explosions.push({x:p.x,y:p.y,age:0,type:p.type}); projectiles.splice(i,1);
       } else if (p.x<-30||p.x>930||p.y<-30||p.y>930) projectiles.splice(i,1);
     }
