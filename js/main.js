@@ -184,7 +184,7 @@ function updatePlayerResourceHud(dt = 0) {
 function updateSurgeHud() { surgeSystem.updateHud(); }
 
 function selectWeapon(weapon) {
-  if(weapon===selectedWeapon||weaponSwitchCooldown>0)return;
+  if(weapon===selectedWeapon||weaponSwitchCooldown>0||attackWindup||staffCastTime>0)return;
   if(weapon==='hammer'){
     if(selectedOffhand)offhandBeforeMaul=selectedOffhand;
     selectedOffhand=null;
@@ -581,7 +581,7 @@ function update(dt) {
     }else if(npcMoveAttack.phase==='telegraph'){
       npcMoveAttack.punchTimer-=dt;
       if(npcMoveAttack.punchTimer<=0){
-        receivePlayerDamage(npcPunchDamage,'physicalAction');
+        receivePlayerDamage(npcPunchDamage,'physicalAutoMelee');
         explosions.push({x:player.x,y:player.y,age:0,type:'homing'});
         enemyCharge=null;npcMoveAttack.phase='pause';npcMoveAttack.timer=2;
       }
