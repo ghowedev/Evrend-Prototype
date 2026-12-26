@@ -8,6 +8,7 @@ import { damageAfterArmor, calculateAttackDamage, blockedDamage, projectileHitsB
 import { createSurgeSystem } from './surge.js';
 import { initializeInventory } from './inventory.js';
 import { initializeDevtools } from './devtools.js';
+import { initializeBehaviorGraph } from './behavior-graph.js';
 const canvas = document.getElementById('arena');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -123,6 +124,8 @@ const projectiles = [], hitsplats = [], explosions = [], moveClickEffects=[];
 let shotTimer = 3, enemyCharge = null, laserBeam = null, previousTime = performance.now();
 let forcedAttack = null;
 let npcAttackMode = 'auto';
+let behaviorGraphController = null;
+let activeBehaviorNodeId = null;
 let npcMoveAttack={phase:'approach',timer:5,punchTimer:0};
 const npcMoveSpeed=115,npcPunchRange=weaponRanges.sword+18,npcPunchWindup=.65,npcPunchDamage=180;
 const playerSpeedInput=document.getElementById('player-speed-input');
@@ -222,6 +225,8 @@ window.addEventListener('keyup', event => {
 window.addEventListener('blur', () => { keyState.clear(); });
 
 function resetScene() {
+  behaviorGraphController?.resetRuntime();
+  activeBehaviorNodeId = null;
   resourceHudTimer = 0;
   const resourceWrap = document.getElementById('player-resource-bars');
   if (resourceWrap) resourceWrap.classList.add('visible');
@@ -247,6 +252,7 @@ testPlayButton.addEventListener('click', () => {
 });
 document.querySelectorAll('#debug-attacks [data-attack]').forEach(button => {
   button.addEventListener('click', () => {
+    behaviorGraphController?.setEnabled(false);
     const selected = button.dataset.attack;
     forcedAttack = forcedAttack === selected ? null : selected;
     document.querySelectorAll('#debug-attacks button').forEach(item => {
@@ -257,13 +263,14 @@ document.querySelectorAll('#debug-attacks [data-attack]').forEach(button => {
   });
 });
 document.querySelectorAll('#debug-attacks [data-mode]').forEach(button=>button.addEventListener('click',()=>{
+  behaviorGraphController?.setEnabled(false);
   npcAttackMode=button.dataset.mode;forcedAttack=null;
   document.querySelectorAll('#debug-attacks [data-mode]').forEach(item=>{const active=item.dataset.mode===npcAttackMode;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});
   document.getElementById('event-attack-buttons').hidden=npcAttackMode!=='events';
   document.getElementById('auto-attack-options').hidden=npcAttackMode!=='auto';
   if(npcAttackMode==='move'){enemyCharge=null;laserBeam=null;npcMoveAttack={phase:'approach',timer:5,punchTimer:0};shotTimer=3;}
 }));
-document.getElementById('double-auto-toggle').addEventListener('click',event=>{doubleAutoAlways=!doubleAutoAlways;event.currentTarget.textContent=`Double: ${doubleAutoAlways?'ON':'OFF'}`;event.currentTarget.classList.toggle('active',doubleAutoAlways);event.currentTarget.setAttribute('aria-pressed',String(doubleAutoAlways));});
+document.getElementById('double-auto-toggle').addEventListener('click',event=>{behaviorGraphController?.setEnabled(false);doubleAutoAlways=!doubleAutoAlways;event.currentTarget.textContent=`Double: ${doubleAutoAlways?'ON':'OFF'}`;event.currentTarget.classList.toggle('active',doubleAutoAlways);event.currentTarget.setAttribute('aria-pressed',String(doubleAutoAlways));});
 
 function canvasPoint(event) {
   const r=canvas.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;
@@ -460,6 +467,17 @@ function firePlayerAttack(weapon) {
 
 function update(dt) {
   if(gamePaused)return;
+  const graphCommand = behaviorGraphController?.update(dt, { enemyHp:enemy.hp, enemyMaxHp:enemy.maxHp, playerHp:player.hp, playerMaxHp:player.maxHp, distance:Math.hypot(player.x-enemy.x,player.y-enemy.y) });
+  if (graphCommand) {
+    if (activeBehaviorNodeId !== graphCommand.nodeId || npcAttackMode !== graphCommand.mode) {
+      enemyCharge = null; laserBeam = null; pendingDoubleAuto = null; shotTimer = .35;
+      if (graphCommand.mode === 'move') npcMoveAttack = { phase:'approach', timer:5, punchTimer:0 };
+      activeBehaviorNodeId = graphCommand.nodeId;
+    }
+    npcAttackMode = graphCommand.mode;
+    forcedAttack = graphCommand.forcedAttack ?? null;
+    doubleAutoAlways = !!graphCommand.doubleAttack;
+  }
   updatePlayerResourceHud(dt);
   utilityCooldown=Math.max(0,utilityCooldown-dt);
   const utilitySection=document.getElementById('spell-utility-section');utilitySection.classList.toggle('cooldown',utilityCooldown>0);
@@ -590,7 +608,7 @@ function update(dt) {
       if(npcMoveAttack.timer<=0){npcMoveAttack.phase='approach';npcMoveAttack.timer=5;}
     }
   }
-  if (enemy.hp > 0 && npcAttackMode!=='move') {
+  if (enemy.hp > 0 && (npcAttackMode==='auto' || npcAttackMode==='events')) {
     if (!enemyCharge && !laserBeam && !pendingDoubleAuto) {
       shotTimer -= dt;
       if (shotTimer <= 0) {
@@ -829,3 +847,9 @@ function draw(dt=1/60){
 }function frame(now){const dt=Math.min((now-previousTime)/1000,.05);previousTime=now;update(dt);draw(dt);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 initializeDevtools({ addSurge:()=>surgeSystem.addFlat(50) });
+behaviorGraphController = initializeBehaviorGraph({
+  onPauseChange(paused) {
+    gamePaused = paused;
+    if (paused) { keyState.clear(); spellPointerHold = null; hideSpellCancel(); }
+  }
+});
