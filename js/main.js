@@ -470,6 +470,12 @@ function firePlayerAttack(weapon) {
 function update(dt) {
   if(gamePaused)return;
   const graphCommand = behaviorGraphController?.update(dt, { enemyHp:enemy.hp, enemyMaxHp:enemy.maxHp, playerHp:player.hp, playerMaxHp:player.maxHp, distance:Math.hypot(player.x-enemy.x,player.y-enemy.y) });
+  if (behaviorGraphController?.isEnabled() && !graphCommand) {
+    npcAttackMode = 'idle';
+    forcedAttack = null;
+    doubleAutoAlways = false;
+    activeBehaviorNodeId = null;
+  }
   if (graphCommand) {
     if (activeBehaviorNodeId !== graphCommand.nodeId || npcAttackMode !== graphCommand.mode) {
       enemyCharge = null; laserBeam = null; pendingDoubleAuto = null; shotTimer = .35;
@@ -889,6 +895,19 @@ function setNpcControlMode(mode) {
 graphModeButton.addEventListener('click', () => setNpcControlMode('graph'));
 debugModeButton.addEventListener('click', () => setNpcControlMode('debug'));
 setNpcControlMode('graph');
+const graphRuntimeStatusEl = document.getElementById('graph-runtime-status');
+window.setInterval(() => {
+  if (!graphRuntimeStatusEl) return;
+  const state = behaviorGraphController?.getStatus?.();
+  if (!state) {
+    graphRuntimeStatusEl.textContent = 'GRAPH RUNTIME · UNAVAILABLE';
+    graphRuntimeStatusEl.dataset.state = 'error';
+    return;
+  }
+  const title = state.nodeTitle || 'No active node';
+  graphRuntimeStatusEl.textContent = `GRAPH RUNTIME · ${state.state.toUpperCase()} · ${title} · ${state.mode}`;
+  graphRuntimeStatusEl.dataset.state = state.state;
+}, 250);
 const uiOptions = document.getElementById('ui-options');
 const uiOptionsToggle = uiOptions.querySelector('.panel-section-toggle');
 uiOptionsToggle.addEventListener('click', () => {
