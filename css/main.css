@@ -282,3 +282,19 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
   box-sizing:border-box;
 }
 #debug-tools > .panel-divider:first-of-type { margin-top:2px; }
+
+/* Collapsible Dev Tools section; expanded by default. */
+#debug-tools { padding:0 !important; gap:0 !important; overflow:hidden; }
+#debug-tools > #dev-tools-toggle {
+  display:flex; width:100%; align-items:center; justify-content:flex-start;
+  padding:10px 11px; border:0; border-radius:0; background:#303b30;
+  color:#dfe6d8; text-align:left; font-size:10px; font-weight:800;
+  letter-spacing:.09em;
+}
+#debug-tools > #dev-tools-toggle:hover { background:#384638; }
+#debug-tools > .dev-tools-body {
+  display:flex; flex-direction:column; align-items:stretch; gap:7px;
+  padding:9px;
+}
+#debug-tools.collapsed > .dev-tools-body,
+#debug-tools > .dev-tools-body[hidden] { display:none !important; }
