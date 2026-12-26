@@ -572,7 +572,7 @@ function update(dt) {
         }
       }
     }
-  } else {
+  } else if(enemy.hp<=0) {
     enemyCharge = null;
     laserBeam = null;
     npcMoveAttack={phase:'approach',timer:5,punchTimer:0};
