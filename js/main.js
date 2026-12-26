@@ -339,7 +339,7 @@ damageDebugPanel.id = 'damage-debug-panel';
 damageDebugPanel.setAttribute('aria-label','Damage diagnostic log. Read-only; select and copy text.');
 damageDebugPanel.readOnly = true;
 damageDebugPanel.spellcheck = false;
-damageDebugPanel.value = 'DAMAGE DIAGNOSTICS\\nWaiting for incoming hits…';
+damageDebugPanel.value = 'DAMAGE DIAGNOSTICS\nWaiting for incoming hits…';
 Object.assign(damageDebugPanel.style, {
   position:'fixed', right:'12px', top:'12px', zIndex:'10000',
   width:'min(460px, calc(100vw - 24px))', height:'min(320px, 42vh)',
@@ -351,8 +351,8 @@ Object.assign(damageDebugPanel.style, {
 });
 document.body.appendChild(damageDebugPanel);
 window.addEventListener('keydown', event => {
-  // Ctrl+Shift+F3 is intentionally used instead of F3, which Edge reserves for Find Next.
-  if (event.code === 'F3' && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey) {
+  // Ctrl+Shift+S toggles diagnostics without using Edge's F3 find shortcut.
+  if (event.code === 'KeyS' && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey) {
     event.preventDefault();
     damageDebugPanel.style.display = damageDebugPanel.style.display === 'none' ? 'block' : 'none';
     if (damageDebugPanel.style.display === 'block') damageDebugPanel.focus();
@@ -380,12 +380,12 @@ function receivePlayerDamage(amount, damageClass = 'action') {
   const actualLoss = hpBefore - player.hp;
   damageDebugCount++;
   damageDebugEvents.unshift(
-    `#${damageDebugCount} ${damageClass} | ${weaponAtImpact} + ${offhandAtImpact || 'none'}\\n` +
-    `incoming ${amount} → calculated ${dealt} → HP lost ${actualLoss}\\n` +
+    `#${damageDebugCount} ${damageClass} | ${weaponAtImpact} + ${offhandAtImpact || 'none'}\n` +
+    `incoming ${amount} → calculated ${dealt} → HP lost ${actualLoss}\n` +
     `HP ${hpBefore} → ${player.hp}`
   );
   if (damageDebugEvents.length > 6) damageDebugEvents.length = 6;
-  damageDebugPanel.value = `DAMAGE DIAGNOSTICS · ${damageDebugCount} hit(s)\\n` + damageDebugEvents.join('\\n------------------------------\\n');
+  damageDebugPanel.value = `DAMAGE DIAGNOSTICS · ${damageDebugCount} hit(s)\n` + damageDebugEvents.join('\n------------------------------\n');
   return dealt;
 }
 function fireFireball(){
