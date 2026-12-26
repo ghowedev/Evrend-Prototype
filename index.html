@@ -11,23 +11,38 @@
 </head>
 <body>
 <button id="debug-testplay" type="button" aria-pressed="false">Test play: OFF</button>
-<button id="attack-range-toggle" type="button" aria-pressed="true">Attack Range: ON</button>
 <button id="reset" type="button">Reset scene</button>
 <div id="debug-panel" aria-label="Development controls">
-  <section id="debug-attacks" aria-label="NPC behavior" hidden>
-    <div class="debug-main-modes">
-      <button type="button" class="active" data-mode="auto" aria-pressed="true">Auto Attacks</button>
-      <button type="button" data-mode="events" aria-pressed="false">Action Events</button>
-      <button type="button" data-mode="move" aria-pressed="false">Move Attack</button>
+  <section id="debug-tools" aria-label="Dev tools">
+    <strong>DEV TOOLS</strong>
+    <div id="npc-control-mode" role="group" aria-label="NPC control mode">
+      <button type="button" data-npc-control="graph" class="active" aria-pressed="true">Behavior Graph</button>
+      <button type="button" data-npc-control="debug" aria-pressed="false">Debug NPC</button>
     </div>
-    <div id="auto-attack-options"><button type="button" id="double-auto-toggle" aria-pressed="false">Double: OFF</button></div>
-    <div id="event-attack-buttons" hidden><button type="button" data-attack="A">A</button><button type="button" data-attack="B">B</button></div>
+    <div id="graph-options"><button type="button" id="behavior-graph-open">Open Behavior Graph</button></div>
+    <section id="debug-attacks" aria-label="NPC behavior" hidden>
+      <div class="debug-main-modes">
+        <button type="button" class="active" data-mode="auto" aria-pressed="true">Auto Attacks</button>
+        <button type="button" data-mode="events" aria-pressed="false">Action Events</button>
+        <button type="button" data-mode="move" aria-pressed="false">Move Attack</button>
+      </div>
+      <div id="auto-attack-options"><button type="button" id="double-auto-toggle" aria-pressed="false">Double: OFF</button></div>
+      <div id="event-attack-buttons" hidden><button type="button" data-attack="A">A</button><button type="button" data-attack="B">B</button></div>
+    </section>
+    <div class="panel-divider"></div>
+    <button type="button" id="dev-add-surge">Add 50 Surge</button>
+    <div class="panel-divider"></div>
+    <section id="debug-player" aria-label="Player movement tuning">
+      <label for="player-speed-input">Player movement speed</label>
+      <input id="player-speed-input" type="number" min="50" max="600" step="5" value="155">
+    </section>
   </section>
-  <section id="debug-player" aria-label="Player movement tuning">
-    <label for="player-speed-input">Player movement speed</label>
-    <input id="player-speed-input" type="number" min="50" max="600" step="5" value="155">
+  <section id="ui-options" aria-label="UI options">
+    <button type="button" class="panel-section-toggle" aria-expanded="false">UI OPTIONS <span aria-hidden="true">⌄</span></button>
+    <div class="ui-options-body" hidden>
+      <div class="ui-option-row"><span>Attack range indicator</span><button id="attack-range-toggle" type="button" aria-pressed="true">ON</button></div>
+    </div>
   </section>
-  <section id="debug-tools" aria-label="Dev tools"><strong>DEV TOOLS</strong><button type="button" id="dev-add-surge">Add 50 Surge</button><button type="button" id="behavior-graph-open">Behavior Graph</button><div id="npc-control-mode" role="group" aria-label="NPC control mode"><button type="button" data-npc-control="graph" class="active" aria-pressed="true">Behavior Graph</button><button type="button" data-npc-control="debug" aria-pressed="false">Debug NPC</button></div></section>
 </div>
 
 <div id="combat-hud" aria-label="Weapon selection and surge meter">
@@ -64,7 +79,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.28</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.29</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -99,6 +114,6 @@
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
 <script src="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/build/litegraph.min.js"></script>
-  <script type="module" src="./js/main.js?v=0.28"></script>
+  <script type="module" src="./js/main.js?v=0.29"></script>
 </body>
 </html>
