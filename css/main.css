@@ -190,3 +190,30 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
   position: fixed !important;
   z-index: 10050 !important;
 }
+
+/* Test controls now live inside Dev Tools rather than floating over the game. */
+#debug-tools #reset,
+#debug-tools #debug-testplay {
+  position:static !important;
+  inset:auto !important;
+  z-index:auto !important;
+  display:block;
+  width:100%;
+  margin:0;
+  padding:9px 10px;
+  border:1px solid #84917c;
+  border-radius:5px;
+  background:#3b4639;
+  color:#eeeede;
+  font:700 11px system-ui,sans-serif;
+  text-align:center;
+  box-shadow:none;
+}
+#debug-tools #reset:hover,
+#debug-tools #debug-testplay:hover { background:#53634d; }
+#debug-tools #debug-testplay.active {
+  background:#a64b3e;
+  border-color:#ef9a82;
+  color:#fff7ed;
+  box-shadow:0 0 8px #d95b4b44;
+}
