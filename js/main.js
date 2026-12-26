@@ -334,6 +334,15 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('wheel',event=>{event.preventDefault();cameraRadius=Math.max(8.5,Math.min(24,cameraRadius*Math.exp(event.deltaY*.001)));},{passive:false});
 
+const damageDebugWindow = document.createElement('div');
+Object.assign(damageDebugWindow.style, {
+  position:'fixed', right:'12px', top:'12px', zIndex:'10000',
+  width:'min(460px, calc(100vw - 24px))', height:'min(350px, 46vh)',
+  display:'none', gridTemplateRows:'1fr auto', gap:'7px',
+  padding:'8px', boxSizing:'border-box', background:'rgba(12,17,16,.96)',
+  border:'1px solid #87958a', borderRadius:'6px',
+  boxShadow:'0 3px 14px rgba(0,0,0,.35)'
+});
 const damageDebugPanel = document.createElement('textarea');
 damageDebugPanel.id = 'damage-debug-panel';
 damageDebugPanel.setAttribute('aria-label','Damage diagnostic log. Read-only; select and copy text.');
@@ -341,21 +350,40 @@ damageDebugPanel.readOnly = true;
 damageDebugPanel.spellcheck = false;
 damageDebugPanel.value = 'DAMAGE DIAGNOSTICS\nWaiting for incoming hits…';
 Object.assign(damageDebugPanel.style, {
-  position:'fixed', right:'12px', top:'12px', zIndex:'10000',
-  width:'min(460px, calc(100vw - 24px))', height:'min(320px, 42vh)',
-  padding:'10px 12px', boxSizing:'border-box', background:'rgba(12,17,16,.96)',
-  color:'#e9eee5', border:'1px solid #87958a', borderRadius:'6px',
+  width:'100%', height:'100%', minHeight:'0', padding:'8px',
+  boxSizing:'border-box', background:'rgba(12,17,16,.96)',
+  color:'#e9eee5', border:'1px solid #87958a', borderRadius:'4px',
   font:'12px/1.5 ui-monospace, monospace', whiteSpace:'pre',
-  resize:'both', pointerEvents:'auto', boxShadow:'0 3px 14px rgba(0,0,0,.35)',
-  display:'none', userSelect:'text'
+  resize:'none', pointerEvents:'auto', userSelect:'text'
 });
-document.body.appendChild(damageDebugPanel);
+const damageDebugCopyButton = document.createElement('button');
+damageDebugCopyButton.type = 'button';
+damageDebugCopyButton.textContent = 'Copy all diagnostics';
+Object.assign(damageDebugCopyButton.style, {
+  justifySelf:'end', padding:'6px 12px', color:'#e9eee5',
+  background:'#35443b', border:'1px solid #87958a', borderRadius:'4px',
+  font:'12px system-ui', cursor:'pointer'
+});
+damageDebugCopyButton.addEventListener('click', async () => {
+  const textToCopy = damageDebugPanel.value;
+  try {
+    await navigator.clipboard.writeText(textToCopy);
+  } catch {
+    damageDebugPanel.focus();
+    damageDebugPanel.select();
+    document.execCommand('copy');
+  }
+  damageDebugCopyButton.textContent = 'Copied';
+  setTimeout(() => { damageDebugCopyButton.textContent = 'Copy all diagnostics'; }, 1200);
+});
+damageDebugWindow.append(damageDebugPanel, damageDebugCopyButton);
+document.body.appendChild(damageDebugWindow);
 window.addEventListener('keydown', event => {
   // Ctrl+Alt+X toggles diagnostics.
   if (event.code === 'KeyX' && event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey) {
     event.preventDefault();
-    damageDebugPanel.style.display = damageDebugPanel.style.display === 'none' ? 'block' : 'none';
-    if (damageDebugPanel.style.display === 'block') damageDebugPanel.focus();
+    damageDebugWindow.style.display = damageDebugWindow.style.display === 'none' ? 'grid' : 'none';
+    if (damageDebugWindow.style.display === 'grid') damageDebugPanel.focus();
   }
 });
 let damageDebugCount = 0;
