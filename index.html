@@ -19,7 +19,7 @@
       <button type="button" data-npc-control="graph" class="active" aria-pressed="true">Behavior Graph</button>
       <button type="button" data-npc-control="debug" aria-pressed="false">Debug NPC</button>
     </div>
-    <div id="graph-options"><button type="button" id="behavior-graph-open">Open Behavior Graph</button></div>
+    <div id="graph-options"><button type="button" id="behavior-graph-open">Open Behavior Graph</button><div id="graph-runtime-status" role="status">GRAPH RUNTIME · INITIALIZING</div></div>
     <section id="debug-attacks" aria-label="NPC behavior" hidden>
       <div class="debug-main-modes">
         <button type="button" class="active" data-mode="auto" aria-pressed="true">Auto Attacks</button>
@@ -38,7 +38,7 @@
     </section>
   </section>
   <section id="ui-options" aria-label="UI options">
-    <button type="button" class="panel-section-toggle" aria-expanded="false">UI OPTIONS <span aria-hidden="true">⌄</span></button>
+    <button type="button" class="panel-section-toggle" aria-expanded="false">UI OPTIONS</button>
     <div class="ui-options-body" hidden>
       <div class="ui-option-row"><span>Attack range indicator</span><button id="attack-range-toggle" type="button" aria-pressed="true">ON</button></div>
     </div>
@@ -79,7 +79,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.29</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.30</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -114,6 +114,6 @@
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
 <script src="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/build/litegraph.min.js"></script>
-  <script type="module" src="./js/main.js?v=0.29"></script>
+  <script type="module" src="./js/main.js?v=0.30"></script>
 </body>
 </html>
