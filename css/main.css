@@ -217,3 +217,45 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
   color:#fff7ed;
   box-shadow:0 0 8px #d95b4b44;
 }
+
+/* Force the relocated test controls to participate in the Dev Tools layout.
+   These overrides intentionally beat the original fixed-position rules. */
+#debug-panel #debug-tools #reset,
+#debug-panel #debug-tools #debug-testplay {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  transform: none !important;
+  float: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  margin: 0 !important;
+  z-index: auto !important;
+}
+#debug-panel #debug-tools #reset { order: 1; }
+#debug-panel #debug-tools #debug-testplay { order: 2; }
+
+/* Inline LiteGraph widget value editor */
+.behavior-value-editor {
+  position:absolute; z-index:10080; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(330px,calc(100% - 36px)); display:grid; gap:10px;
+  padding:14px; border:1px solid #536a82; border-radius:8px;
+  background:#172230; box-shadow:0 16px 50px #000b;
+}
+.behavior-value-label { color:#dce8f7; font-size:11px; font-weight:700; }
+.behavior-value-input {
+  width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid #66809b;
+  border-radius:5px; outline:none; background:#0b121b; color:#f2f6fb;
+  font:600 14px system-ui,sans-serif;
+}
+.behavior-value-input:focus { border-color:#8bc1e8; box-shadow:0 0 0 2px #8bc1e833; }
+.behavior-value-actions { display:flex; justify-content:flex-end; gap:7px; }
+.behavior-value-actions button {
+  padding:7px 12px; border:1px solid #40566e; border-radius:5px;
+  background:#24384c; color:#e7eff8; font:600 11px system-ui,sans-serif; cursor:pointer;
+}
+.behavior-value-actions button[type="submit"] { background:#31516b; border-color:#80b5db; }
