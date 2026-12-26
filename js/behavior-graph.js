@@ -235,6 +235,23 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   const canvasEl = overlay.querySelector('.behavior-canvas');
   const graphCanvas = new LGraphCanvas(canvasEl, graph);
   graphCanvas.allow_dragcanvas = true; graphCanvas.allow_zoom = true; graphCanvas.show_info = false;
+  // LiteGraph creates temporary DOM inputs for editable node widgets. Select the
+  // full value on focus so a click can immediately replace the existing value.
+  function selectWidgetValue(event) {
+    const input = event.target;
+    if (!overlay.classList.contains('open') || !(input instanceof HTMLInputElement)) return;
+    if (input.type === 'file' || input.type === 'checkbox' || input.type === 'radio') return;
+    if (!input.closest?.('#behavior-graph-overlay') && !input.classList.contains('litegraph')) return;
+    window.setTimeout(() => {
+      if (document.activeElement === input) {
+        try { input.select(); } catch {}
+      }
+    }, 0);
+  }
+  document.addEventListener('focusin', selectWidgetValue, true);
+  document.addEventListener('pointerdown', event => {
+    if (event.target instanceof HTMLInputElement) selectWidgetValue(event);
+  }, true);
   graphCanvas.clear_background_color = '#0b1119'; graphCanvas.render_canvas_border = false;
   const countEl = overlay.querySelector('.behavior-node-count');
   const statusEl = overlay.querySelector('.behavior-status');
