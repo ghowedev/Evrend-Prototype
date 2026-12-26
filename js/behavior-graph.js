@@ -78,9 +78,24 @@ function createRuntime(getGraphData) {
   function targetFor(data, node, outputIndex = 0) {
     const ids = node?.outputs?.[outputIndex]?.links || [];
     if (!ids.length) return null;
-    const links = Array.isArray(data.links) ? data.links : Object.values(data.links || {});
-    const link = links.find(item => item.id === ids[0]);
-    return link ? link.target_id : null;
+    const rawLinks = Array.isArray(data.links) ? data.links : Object.values(data.links || {});
+    const links = rawLinks.map(item => {
+      if (Array.isArray(item)) return {
+        id: item[0], origin_id: item[1], origin_slot: item[2],
+        target_id: item[3], target_slot: item[4], type: item[5]
+      };
+      if (item && typeof item === 'object') return {
+        id: item.id, origin_id: item.origin_id ?? item.originId,
+        origin_slot: item.origin_slot ?? item.originSlot,
+        target_id: item.target_id ?? item.targetId,
+        target_slot: item.target_slot ?? item.targetSlot, type: item.type
+      };
+      return null;
+    }).filter(Boolean);
+    const link = links.find(item => item.id === ids[0] &&
+      (item.origin_id == null || item.origin_id === node.id) &&
+      (item.origin_slot == null || item.origin_slot === outputIndex));
+    return link?.target_id ?? null;
   }
   function evaluate(rule, context) {
     if (rule === 'Health below 50%') return context.enemyHp / Math.max(1, context.enemyMaxHp) < .5;
@@ -159,7 +174,24 @@ function createRuntime(getGraphData) {
     }
     return { mode: 'idle', nodeId: null };
   }
-  return { update, reset, setEnabled(value) { enabled = !!value; if (enabled) reset(); }, isEnabled() { return enabled; } };
+  let status = { state: 'waiting', nodeId: null, nodeTitle: '—', mode: '—', detail: 'Runtime initialized' };
+  function updateWithStatus(dt, context) {
+    const command = update(dt, context);
+    const data = getGraphData();
+    const node = activeNodeId == null ? null : findNode(data, activeNodeId);
+    const mode = command?.mode || (node?.type === 'evrend/wait' ? 'idle' : '—');
+    status = {
+      state: !enabled ? 'disabled' : command ? (command.mode === 'idle' ? 'waiting' : 'running') : activeNodeId == null ? 'stopped' : 'idle',
+      nodeId: activeNodeId,
+      nodeTitle: node?.title || (activeNodeId == null ? 'No active node' : 'Unknown node'),
+      mode,
+      detail: command ? (command.mode === 'idle' ? 'Waiting' : 'Executing') : (activeNodeId == null ? 'No reachable node' : 'No behavior command')
+    };
+    return command;
+  }
+  return { update: updateWithStatus, reset, getStatus: () => status,
+    setEnabled(value) { enabled = !!value; if (enabled) reset(); },
+    isEnabled() { return enabled; } };
 }
 
 export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
@@ -186,7 +218,7 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
           <p>Scroll to zoom. Drag empty space to pan. Drag sockets to connect nodes. Right-click a node for options.</p>
         </aside>
         <div class="behavior-canvas-wrap"><canvas class="behavior-canvas"></canvas><div class="behavior-canvas-tools"><button data-action="fit">Fit</button><button data-action="zoom-out">−</button><button data-action="zoom-in">+</button></div></div>
-        <aside class="behavior-help"><div class="behavior-label">WORKFLOW</div><p><b>Start</b> is the entry point. Connect its output to the first behavior node.</p><p>Action nodes run continuously when duration is 0. Set a duration to advance to the next connected node.</p><p><b>Phase Trigger</b> watches boss health independently. When its threshold is crossed, execution jumps to its connected output and the phase stays activated.</p><p>Condition, Random, and Loop nodes route execution through their output sockets.</p><div class="behavior-runtime-status">GRAPH RUNTIME: ACTIVE</div></aside>
+        <aside class="behavior-help"><div class="behavior-label">WORKFLOW</div><p><b>Start</b> is the entry point. Connect its output to the first behavior node.</p><p>Action nodes run continuously when duration is 0. Set a duration to advance to the next connected node.</p><p><b>Phase Trigger</b> watches boss health independently. When its threshold is crossed, execution jumps to its connected output and the phase stays activated.</p><p>Condition, Random, and Loop nodes route execution through their output sockets.</p><div class="behavior-runtime-status">GRAPH RUNTIME: ACTIVE</div><div class="behavior-runtime-detail">Node: — · Mode: —</div></aside>
       </div>
       <footer class="behavior-footer"><span class="behavior-node-count">0 nodes</span><span>Edits run when you close the editor. Save & Apply persists them across reloads.</span><span class="behavior-footer-spacer"></span><span class="behavior-status">Ready</span></footer>
       <input class="behavior-file-input" type="file" accept="application/json,.json" hidden>
@@ -200,6 +232,7 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   const countEl = overlay.querySelector('.behavior-node-count');
   const statusEl = overlay.querySelector('.behavior-status');
   let previousPaused = false;
+  const runtimeDetailEl = overlay.querySelector('.behavior-runtime-detail');
   function refresh() { countEl.textContent = graph._nodes.length + ' nodes'; graph._nodes.forEach(node => { node.size[0] = Math.max(node.size[0], 300); node.size[1] = Math.max(node.size[1], 132); }); graphCanvas.setDirty(true, true); }
   function open() {
     previousPaused = !!(window.__evrendIsPaused && window.__evrendIsPaused());
@@ -257,11 +290,16 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   new ResizeObserver(resize).observe(overlay.querySelector('.behavior-canvas-wrap'));
   graphCanvas.onNodeSelected = () => { statusEl.textContent = 'Node selected'; };
   graphCanvas.onNodeDeselected = () => { statusEl.textContent = 'Ready'; };
+  const statusTimer = window.setInterval(() => {
+    const state = runtime.getStatus();
+    runtimeDetailEl.textContent = `Node: ${state.nodeTitle} · Mode: ${state.mode} · ${state.state}`;
+  }, 250);
   refresh(); resize();
   return {
     update: runtime.update,
     resetRuntime: runtime.reset,
     setEnabled(value) { runtime.setEnabled(value); overlay.querySelector('.behavior-runtime-status').textContent = value ? 'GRAPH RUNTIME: ACTIVE' : 'GRAPH RUNTIME: DISABLED · MANUAL CONTROLS'; },
-    isEnabled: runtime.isEnabled
+    isEnabled: runtime.isEnabled,
+    getStatus: runtime.getStatus
   };
 }
