@@ -6,6 +6,7 @@
   <title>Evrend — Combat Prototype</title>
   <link rel="stylesheet" href="./css/main.css">
   <link rel="stylesheet" href="./css/ui.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/css/litegraph.css">
 
 </head>
 <body>
@@ -26,7 +27,7 @@
     <label for="player-speed-input">Player movement speed</label>
     <input id="player-speed-input" type="number" min="50" max="600" step="5" value="155">
   </section>
-  <section id="debug-tools" aria-label="Dev tools"><strong>DEV TOOLS</strong><button type="button" id="dev-add-surge">Add 50 Surge</button></section>
+  <section id="debug-tools" aria-label="Dev tools"><strong>DEV TOOLS</strong><button type="button" id="dev-add-surge">Add 50 Surge</button><button type="button" id="behavior-graph-open">Behavior Graph</button></section>
 </div>
 
 <div id="combat-hud" aria-label="Weapon selection and surge meter">
@@ -63,7 +64,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.26l</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.27</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -97,6 +98,7 @@
 </div>
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
-<script type="module" src="./js/main.js?v=0.26j"></script>
+<script src="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/build/litegraph.min.js"></script>
+  <script type="module" src="./js/main.js?v=0.27"></script>
 </body>
 </html>
