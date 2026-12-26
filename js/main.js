@@ -664,7 +664,7 @@ function update(dt) {
         ? (d < 900 && Math.abs(delta) < Math.atan2(laserBeam.width/2 + player.radius, Math.max(1,d)))
         : (d < 560 && Math.abs(delta) < 0.58);
       if (inBeam) {
-        receivePlayerDamage(laserBeam.damage,'magic');
+        receivePlayerDamage(laserBeam.damage,'action');
         explosions.push({x:player.x,y:player.y,age:0,type:isFastA?'fastA':'laser'});
         laserBeam.hit=true;
       }
@@ -724,7 +724,7 @@ function update(dt) {
       }
       p.x+=p.vx*dt; p.y+=p.vy*dt;
       if (Math.hypot(p.x-player.x,p.y-player.y) <= p.radius+player.radius) {
-        receivePlayerDamage(p.damage,'magic');
+        receivePlayerDamage(p.damage,'action');
         explosions.push({x:p.x,y:p.y,age:0,type:p.type}); projectiles.splice(i,1);
       } else if (p.x<-30||p.x>930||p.y<-30||p.y>930) projectiles.splice(i,1);
     }
