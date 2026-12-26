@@ -235,6 +235,31 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   const canvasEl = overlay.querySelector('.behavior-canvas');
   const graphCanvas = new LGraphCanvas(canvasEl, graph);
   graphCanvas.allow_dragcanvas = true; graphCanvas.allow_zoom = true; graphCanvas.show_info = false;
+
+  // Replace LiteGraph's default value prompt with a small in-editor dialog.
+  // This gives us reliable select-all behavior for number/text widget editing.
+  graphCanvas.prompt = function(title, value, callback) {
+    overlay.querySelector('.behavior-value-editor')?.remove();
+    const dialog = document.createElement('form');
+    dialog.className = 'behavior-value-editor';
+    dialog.innerHTML = '<label class="behavior-value-label"></label><input class="behavior-value-input" type="text" autocomplete="off" spellcheck="false"><div class="behavior-value-actions"><button type="button" data-cancel>Cancel</button><button type="submit">Apply</button></div>';
+    dialog.querySelector('.behavior-value-label').textContent = title || 'Edit value';
+    const input = dialog.querySelector('.behavior-value-input');
+    input.value = value == null ? '' : String(value);
+    dialog.addEventListener('submit', event => {
+      event.preventDefault();
+      const next = input.value;
+      dialog.remove();
+      callback?.(next);
+    });
+    dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.remove());
+    dialog.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); dialog.remove(); }
+    });
+    overlay.querySelector('.behavior-window').appendChild(dialog);
+    requestAnimationFrame(() => { input.focus(); input.select(); });
+    return dialog;
+  };
   // LiteGraph creates temporary DOM inputs for editable node widgets. Select the
   // full value on focus so a click can immediately replace the existing value.
   function selectWidgetValue(event) {
