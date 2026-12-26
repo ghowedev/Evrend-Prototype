@@ -6,21 +6,21 @@ function registerNodes() {
     node.title = title; node.color = color; node.bgcolor = '#182433'; node.boxcolor = color;
     if (node.type !== 'evrend/start' && node.type !== 'evrend/phase') node.addInput('In', 'flow');
     outputs.forEach(name => node.addOutput(name, 'flow'));
-    node.size = [205, 90]; node.properties = node.properties || {};
+    node.size = [300, 132]; node.properties = node.properties || {};
   };
   function Start() { base(this, 'START', '#657d91'); }
   function AutoAttacks() {
     base(this, 'AUTO ATTACKS', '#4f8eaa');
     this.properties = { duration: 0, doubleAttack: false, attackStyle: 'Random' };
-    this.addWidget('number', 'Duration (s, 0 = infinite)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
+    this.addWidget('number', 'Duration', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
     this.addWidget('toggle', 'Double attack', false, v => this.properties.doubleAttack = !!v);
-    this.addWidget('combo', 'Attack style', 'Random', v => this.properties.attackStyle = v, { values: ['Random', 'Physical', 'Magic'] });
+    this.addWidget('combo', 'Style', 'Random', v => this.properties.attackStyle = v, { values: ['Random', 'Physical', 'Magic'] });
   }
   function ActionEvents() {
     base(this, 'ACTION EVENTS', '#9b79c5');
     this.properties = { duration: 0, variant: 'Random' };
     this.addWidget('number', 'Duration (s, 0 = infinite)', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
-    this.addWidget('combo', 'Event', 'Random', v => this.properties.variant = v, { values: ['Random', 'A', 'B'] });
+    this.addWidget('combo', 'Variant', 'Random', v => this.properties.variant = v, { values: ['Random', 'A', 'B'] });
   }
   function MoveAttack() {
     base(this, 'MOVE ATTACK', '#b58a56');
@@ -30,7 +30,7 @@ function registerNodes() {
   function WaitNode() {
     base(this, 'WAIT', '#6f8c9d');
     this.properties = { duration: 2 };
-    this.addWidget('number', 'Duration (s)', 2, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: .25 });
+    this.addWidget('number', 'Duration', 2, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: .25 });
   }
   function Condition() {
     base(this, 'CONDITION', '#b18b58', ['True', 'False']);
@@ -40,18 +40,18 @@ function registerNodes() {
   function RandomBranch() {
     base(this, 'RANDOM BRANCH', '#9a79bb', ['Choice A', 'Choice B']);
     this.properties = { chanceA: 50 };
-    this.addWidget('number', 'A chance (%)', 50, v => this.properties.chanceA = Math.max(0, Math.min(100, Number(v) || 0)), { min: 0, max: 100, step: 5 });
+    this.addWidget('number', 'A chance %', 50, v => this.properties.chanceA = Math.max(0, Math.min(100, Number(v) || 0)), { min: 0, max: 100, step: 5 });
   }
   function LoopNode() {
     base(this, 'LOOP', '#6d9a7e', ['Repeat', 'Done']);
     this.properties = { iterations: 3 };
-    this.addWidget('number', 'Iterations', 3, v => this.properties.iterations = Math.max(1, Math.floor(Number(v) || 1)), { min: 1, max: 99, step: 1 });
+    this.addWidget('number', 'Repeat count', 3, v => this.properties.iterations = Math.max(1, Math.floor(Number(v) || 1)), { min: 1, max: 99, step: 1 });
   }
   function PhaseTrigger() {
     base(this, 'PHASE TRIGGER', '#b66f61', ['Phase activated']);
     this.properties = { threshold: 50, phaseName: 'Phase 2' };
     this.addWidget('text', 'Phase name', 'Phase 2', v => this.properties.phaseName = v);
-    this.addWidget('number', 'Activate below HP (%)', 50, v => this.properties.threshold = Math.max(1, Math.min(99, Number(v) || 50)), { min: 1, max: 99, step: 1 });
+    this.addWidget('number', 'HP threshold', 50, v => this.properties.threshold = Math.max(1, Math.min(99, Number(v) || 50)), { min: 1, max: 99, step: 1 });
   }
   [
     ['evrend/start', Start], ['evrend/auto_attack', AutoAttacks],
@@ -200,7 +200,7 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   const countEl = overlay.querySelector('.behavior-node-count');
   const statusEl = overlay.querySelector('.behavior-status');
   let previousPaused = false;
-  function refresh() { countEl.textContent = graph._nodes.length + ' nodes'; graphCanvas.setDirty(true, true); }
+  function refresh() { countEl.textContent = graph._nodes.length + ' nodes'; graph._nodes.forEach(node => { node.size[0] = Math.max(node.size[0], 300); node.size[1] = Math.max(node.size[1], 132); }); graphCanvas.setDirty(true, true); }
   function open() {
     previousPaused = !!(window.__evrendIsPaused && window.__evrendIsPaused());
     overlay.classList.add('open');
@@ -226,7 +226,7 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
     } else if (action === 'import') overlay.querySelector('.behavior-file-input').click();
     else if (button.dataset.node) {
       const node = LiteGraph.createNode(button.dataset.node);
-      if (node) { graph.add(node); node.pos = [120 + Math.random() * 180, 100 + Math.random() * 240]; graphCanvas.selectNodes([node]); refresh(); }
+      if (node) { graph.add(node); node.size[0] = 300; node.size[1] = 132; node.pos = [120 + Math.random() * 180, 100 + Math.random() * 240]; graphCanvas.selectNodes([node]); refresh(); }
     }
   });
   overlay.querySelector('.behavior-file-input').addEventListener('change', async event => {
