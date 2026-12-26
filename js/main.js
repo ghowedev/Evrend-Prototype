@@ -102,7 +102,7 @@ let showAttackRange = true;
 const attackRangeToggle = document.getElementById('attack-range-toggle');
 attackRangeToggle.addEventListener('click', () => {
   showAttackRange = !showAttackRange;
-  attackRangeToggle.textContent = `Attack Range: ${showAttackRange ? 'ON' : 'OFF'}`;
+  attackRangeToggle.textContent = showAttackRange ? 'ON' : 'OFF';
   attackRangeToggle.setAttribute('aria-pressed', String(showAttackRange));
 });
 const player = createPlayerState();
@@ -896,13 +896,4 @@ uiOptionsToggle.addEventListener('click', () => {
   uiOptions.classList.toggle('expanded', expanded);
   uiOptions.querySelector('.ui-options-body').hidden = !expanded;
 });
-const attackRangeToggle = document.getElementById('attack-range-toggle');
-function syncAttackRangeToggle() {
-  attackRangeToggle.textContent = showAttackRange ? 'ON' : 'OFF';
-  attackRangeToggle.setAttribute('aria-pressed', String(showAttackRange));
-}
-attackRangeToggle.addEventListener('click', () => {
-  showAttackRange = !showAttackRange;
-  syncAttackRangeToggle();
-});
-syncAttackRangeToggle();
+
