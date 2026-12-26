@@ -564,7 +564,7 @@ function update(dt) {
             enemyCharge = null;
           } else if(enemyCharge.attack==='C') {
             // Fast homing arrow: tracks the player and resolves a guaranteed hit.
-            projectiles.push({x:enemy.x,y:enemy.y,vx:0,vy:0,radius:8,damage:50,type:'homing',remaining:1.25});
+            projectiles.push({x:enemy.x,y:enemy.y,vx:0,vy:0,radius:8,damage:300,type:'homing',remaining:1.25});
             if(enemyCharge.willDouble)pendingDoubleAuto={style:'C',remaining:.4};
             enemyCharge = null;
           } else {
