@@ -10,8 +10,6 @@
 
 </head>
 <body>
-<button id="debug-testplay" type="button" aria-pressed="false">Test play: OFF</button>
-<button id="reset" type="button">Reset scene</button>
 <div id="debug-panel" aria-label="Development controls">
   <section id="debug-tools" aria-label="Dev tools">
     <strong>DEV TOOLS</strong>
@@ -29,6 +27,9 @@
       <div id="auto-attack-options"><button type="button" id="double-auto-toggle" aria-pressed="false">Double: OFF</button></div>
       <div id="event-attack-buttons" hidden><button type="button" data-attack="A">A</button><button type="button" data-attack="B">B</button></div>
     </section>
+    <div class="panel-divider"></div>
+    <button type="button" id="reset">Reset Scene</button>
+    <button id="debug-testplay" type="button" aria-pressed="false">Test Play: OFF</button>
     <div class="panel-divider"></div>
     <button type="button" id="dev-add-surge">Add 50 Surge</button>
     <div class="panel-divider"></div>
@@ -79,7 +80,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.31</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.32</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -114,6 +115,6 @@
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
 <script src="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/build/litegraph.min.js"></script>
-  <script type="module" src="./js/main.js?v=0.31"></script>
+  <script type="module" src="./js/main.js?v=0.32"></script>
 </body>
 </html>
