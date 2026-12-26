@@ -490,7 +490,7 @@ function update(dt) {
   player.y = Math.max(player.radius+3, Math.min(900-player.radius-3, player.y));
 
   // NPC attack cycle: action events or homing physical/magical auto attacks.
-  if(pendingDoubleAuto){pendingDoubleAuto.remaining-=dt;if(pendingDoubleAuto.remaining<=0){const style=pendingDoubleAuto.style,dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=style==='C'?260:220;projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:style==='C'?8:22,damage:style==='C'?100:180,type:style==='C'?'homing':'magicOrb',remaining:1.25});pendingDoubleAuto=null;shotTimer=3;}}
+  if(pendingDoubleAuto){pendingDoubleAuto.remaining-=dt;if(pendingDoubleAuto.remaining<=0){const style=pendingDoubleAuto.style,dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=style==='C'?260:220;projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:style==='C'?8:22,damage:style==='C'?50:180,type:style==='C'?'homing':'magicOrb',remaining:1.25});pendingDoubleAuto=null;shotTimer=3;}}
   if(npcAttackMode==='move'&&enemy.hp>0){
     if(npcMoveAttack.phase==='approach'){
       npcMoveAttack.timer-=dt;
@@ -561,7 +561,7 @@ function update(dt) {
             enemyCharge = null;
           } else if(enemyCharge.attack==='C') {
             // Fast homing arrow: tracks the player and resolves a guaranteed hit.
-            projectiles.push({x:enemy.x,y:enemy.y,vx:0,vy:0,radius:8,damage:100,type:'homing',remaining:1.25});
+            projectiles.push({x:enemy.x,y:enemy.y,vx:0,vy:0,radius:8,damage:50,type:'homing',remaining:1.25});
             if(enemyCharge.willDouble)pendingDoubleAuto={style:'M',remaining:.4};
             enemyCharge = null;
           } else {
