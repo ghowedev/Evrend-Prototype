@@ -288,7 +288,24 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
     windowEl.style.transform = 'none';
   });
   overlay.addEventListener('pointerup', () => drag = null);
-  window.addEventListener('keydown', event => { if (overlay.classList.contains('open') && event.key === 'Escape') { event.preventDefault(); close(); } });
+  window.addEventListener('keydown', event => {
+    if (!overlay.classList.contains('open')) return;
+    if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+    if (event.key !== 'Delete') return;
+    const target = event.target;
+    if (target?.isContentEditable || target?.matches?.('input, textarea, select')) return;
+    const selected = Object.values(graphCanvas.selected_nodes || {});
+    if (!selected.length) return;
+    event.preventDefault();
+    if (typeof graphCanvas.deleteSelectedNodes === 'function') {
+      graphCanvas.deleteSelectedNodes();
+    } else {
+      selected.forEach(node => graph.remove(node));
+      graphCanvas.deselectAllNodes?.();
+    }
+    refresh();
+    statusEl.textContent = `Deleted ${selected.length} node${selected.length === 1 ? '' : 's'}`;
+  });
   function resize() {
     const rect = canvasEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     canvasEl.width = Math.max(1, Math.floor(rect.width * dpr)); canvasEl.height = Math.max(1, Math.floor(rect.height * dpr));
