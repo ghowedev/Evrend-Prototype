@@ -179,3 +179,14 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
   border:1px solid #84917c; border-radius:5px; background:#3b4639;
   color:#eeeede; font:700 10px system-ui,sans-serif; box-shadow:none;
 }
+
+/* Keep LiteGraph context menus above the behavior editor overlay. */
+.litecontextmenu,
+.litecontextmenu .litemenu-entry,
+.litecontextmenu .litemenu-entry submenu {
+  z-index: 10050 !important;
+}
+#behavior-graph-overlay .litecontextmenu {
+  position: fixed !important;
+  z-index: 10050 !important;
+}
