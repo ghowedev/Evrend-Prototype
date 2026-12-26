@@ -12,18 +12,22 @@
 <button id="debug-testplay" type="button" aria-pressed="false">Test play: OFF</button>
 <button id="attack-range-toggle" type="button" aria-pressed="true">Attack Range: ON</button>
 <button id="reset" type="button">Reset scene</button>
-<div id="debug-attacks" aria-label="NPC attack mode">
-  <button type="button" class="active" data-mode="auto" aria-pressed="true">Auto Attacks</button>
-  <button type="button" data-mode="events" aria-pressed="false">Action Events</button>
-  <button type="button" id="double-auto-toggle" aria-pressed="false">Double: OFF</button>
-  <button type="button" id="dev-add-surge">Add 50 Surge</button><span id="event-attack-buttons" hidden><button type="button" data-attack="A">A</button><button type="button" data-attack="B">B</button></span>
-</div>
-<div id="attack-stand-controls" aria-label="Weapon attack stand durations">
-  <strong>ATTACK STAND (SECONDS)</strong>
-  <label>Sword <input type="number" min="0" max="5" step="0.05" value="0.2" data-stand-duration="sword" aria-label="Sword attack stand duration"></label>
-  <label>Crossbow <input type="number" min="0" max="5" step="0.05" value="0.2" data-stand-duration="crossbow" aria-label="Crossbow attack stand duration"></label>
-  <label>Maul <input type="number" min="0" max="5" step="0.05" value="0.3" data-stand-duration="hammer" aria-label="Maul attack stand duration"></label>
-  <label>Staff <input type="number" min="0" max="5" step="0.05" value="0.3" data-stand-duration="staff" aria-label="Staff attack stand duration"></label>
+<div id="debug-panel" aria-label="Development controls">
+  <section id="debug-attacks" aria-label="NPC behavior">
+    <strong>NPC BEHAVIOR</strong>
+    <div class="debug-main-modes">
+      <button type="button" class="active" data-mode="auto" aria-pressed="true">Auto Attacks</button>
+      <button type="button" data-mode="events" aria-pressed="false">Action Events</button>
+      <button type="button" data-mode="move" aria-pressed="false">Move Attack</button>
+    </div>
+    <div id="auto-attack-options"><button type="button" id="double-auto-toggle" aria-pressed="false">Double: OFF</button></div>
+    <div id="event-attack-buttons" hidden><button type="button" data-attack="A">A</button><button type="button" data-attack="B">B</button></div>
+  </section>
+  <section id="debug-player" aria-label="Player movement tuning">
+    <label for="player-speed-input">Player movement speed</label>
+    <input id="player-speed-input" type="number" min="50" max="600" step="5" value="230">
+  </section>
+  <section id="debug-tools" aria-label="Dev tools"><strong>DEV TOOLS</strong><button type="button" id="dev-add-surge">Add 50 Surge</button></section>
 </div>
 
 <div id="combat-hud" aria-label="Weapon selection and surge meter">
@@ -60,7 +64,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.21</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.22</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -94,6 +98,6 @@
 </div>
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
-<script type="module" src="./js/main.js?v=0.21"></script>
+<script type="module" src="./js/main.js?v=0.22"></script>
 </body>
 </html>
