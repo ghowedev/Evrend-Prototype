@@ -117,7 +117,7 @@
     .spell-icon { position:relative; flex:0 0 54px; width:54px; height:56px; display:grid; place-items:center; padding:4px; border:1px solid #7e6c4a; border-radius:5px; background:linear-gradient(145deg,#f2e8cd,#cdbb8d); color:var(--spell-color,#a47746); cursor:pointer; box-shadow:0 2px 3px #6e593733,inset 0 1px #fff9; }
     .spell-icon svg { width:34px; height:34px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
     .spell-icon:hover,.spell-icon:focus-visible { transform:translateY(-2px); outline:none; border-color:#493b25; }
-    .spell-icon.selected { border:2px solid #654d26; box-shadow:0 0 0 2px #fff4c6,0 3px 6px #53432966; transform:translateY(-1px); }
+    .spell-icon.selected { border:3px solid #fff0a8; background:linear-gradient(145deg,#fff4c9,#d9c17f); color:#342719; box-shadow:0 0 0 3px #6c4b1f,0 0 15px 5px #e9c66eaa,0 4px 9px #38281499; transform:translateY(-2px) scale(1.06); z-index:2; }
     .spell-icon.armed { border-color:#8d52b0; box-shadow:0 0 0 2px #d8b3f4,0 3px 8px #70428388; }
     .spell-icon.armed:before { content:"ARMED"; position:absolute; left:50%; bottom:-12px; transform:translateX(-50%); padding:1px 4px; border-radius:3px; background:#563d60; color:#f0d9fa; font:700 7px system-ui,sans-serif; letter-spacing:.5px; }
     .spell-icon.attunement-active { border-color:#427a9a; box-shadow:0 0 0 2px #99d8f2,0 3px 8px #3b85a588; }
