@@ -1,6 +1,7 @@
+import {surgeAttackCosts} from './weapons.js';
 export function createSurgeSystem({player,explosions,updateHud}){
   let value=0,active=false;
-  const costForWeapon=weapon=>weapon==='crossbow'?10:weapon==='hammer'?15:weapon==='sword'?10:0;
+  const costForWeapon=weapon=>surgeAttackCosts[weapon]??0;
   const canActivate=weapon=>costForWeapon(weapon)>0&&value>=costForWeapon(weapon);
   const sync=()=>{
     const fill=document.getElementById('surge-fill'),label=document.getElementById('surge-value'),wrap=document.getElementById('surge-wrap');
@@ -12,7 +13,7 @@ export function createSurgeSystem({player,explosions,updateHud}){
   return {
     get value(){return value;},
     get active(){return active;},
-    add(damage){value=Math.min(100,value+3*Math.max(1,Math.floor(damage*.03)));sync();},
+    add(damage,multiplier=3){value=Math.min(100,value+multiplier*Math.max(1,Math.floor(damage*.03)));sync();},
     addFlat(amount){value=Math.min(100,value+amount);sync();},
     consume(cost){value=Math.max(0,value-cost);if(value===0)active=false;sync();},
     consumeWeaponAttack(weapon){
