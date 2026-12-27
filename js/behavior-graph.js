@@ -208,9 +208,22 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   }
   registerNodes();
   const graph = new LGraph();
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch {}
-  if (saved?.nodes?.length) graph.configure(saved); else makeDefaultGraph(graph);
+  const PRESETS_KEY = 'evrend.behaviorGraph.presets.v1';
+  const ACTIVE_KEY = 'evrend.behaviorGraph.activePreset.v1';
+  const makeDefaultData = () => { const temp = new LGraph(); makeDefaultGraph(temp); return temp.serialize(); };
+  let behaviorPresets = { Default: makeDefaultData() };
+  try {
+    const stored = JSON.parse(localStorage.getItem(PRESETS_KEY) || 'null');
+    if (stored && typeof stored === 'object' && stored.presets) {
+      for (const [name, data] of Object.entries(stored.presets)) if (name.trim() && data?.nodes?.length) behaviorPresets[name] = data;
+    } else {
+      const legacy = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (legacy?.nodes?.length) behaviorPresets.Default = legacy;
+    }
+  } catch (error) { console.warn('Could not read behavior presets.', error); }
+  let activePreset = localStorage.getItem(ACTIVE_KEY) || 'Default';
+  if (!behaviorPresets[activePreset]) activePreset = 'Default';
+  graph.configure(behaviorPresets[activePreset]);
   const runtime = createRuntime(() => graph.serialize());
 
   const openButton = document.getElementById('behavior-graph-open');
@@ -218,7 +231,7 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   overlay.id = 'behavior-graph-overlay';
   overlay.innerHTML = `
     <section class="behavior-window" role="dialog" aria-modal="true" aria-label="NPC Behavior Graph">
-      <header class="behavior-titlebar"><div><strong>EVREND / BEHAVIOR GRAPH</strong><span>NPC logic editor</span></div><div class="behavior-actions"><button type="button" data-action="save">Save &amp; Apply</button><button type="button" data-action="export">Export JSON</button><button type="button" data-action="import">Import JSON</button><button type="button" data-action="close" aria-label="Close editor">×</button></div></header>
+      <header class="behavior-titlebar"><div><strong>EVREND / BEHAVIOR GRAPH</strong><span>NPC logic editor</span></div><div class="behavior-actions"><label class="behavior-preset-label">Preset<select class="behavior-preset-select" aria-label="Active behavior preset"></select></label><button type="button" data-action="save">Save</button><button type="button" data-action="save-as">Save As</button><button type="button" data-action="export">Export</button><button type="button" data-action="import">Import</button><button type="button" data-action="close" aria-label="Close editor">×</button></div></header>
       <div class="behavior-body">
         <aside class="behavior-library"><div class="behavior-label">ADD NODE</div>
           <button data-node="evrend/auto_attack">⚔ Auto Attacks</button><button data-node="evrend/action_event">✦ Action Events</button><button data-node="evrend/move_attack">➜ Move Attack</button><button data-node="evrend/wait">◷ Wait</button><button data-node="evrend/condition">◇ Condition</button><button data-node="evrend/random">⑂ Random Branch</button><button data-node="evrend/loop">↻ Loop</button><button data-node="evrend/phase">◉ Phase Trigger</button>
@@ -280,6 +293,26 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   graphCanvas.clear_background_color = '#0b1119'; graphCanvas.render_canvas_border = false;
   const countEl = overlay.querySelector('.behavior-node-count');
   const statusEl = overlay.querySelector('.behavior-status');
+  const presetSelect = overlay.querySelector('.behavior-preset-select');
+  function persistPresets() {
+    try { localStorage.setItem(PRESETS_KEY, JSON.stringify({ presets: behaviorPresets })); localStorage.setItem(ACTIVE_KEY, activePreset); }
+    catch { statusEl.textContent = 'Could not save presets to browser storage'; }
+  }
+  function refreshPresetSelect() {
+    presetSelect.innerHTML = '';
+    Object.keys(behaviorPresets).sort((a,b) => a === 'Default' ? -1 : b === 'Default' ? 1 : a.localeCompare(b)).forEach(name => {
+      const option = document.createElement('option'); option.value = name; option.textContent = name; presetSelect.append(option);
+    });
+    presetSelect.value = activePreset;
+  }
+  function loadPreset(name) {
+    if (!behaviorPresets[name]) return;
+    graph.configure(behaviorPresets[name]); activePreset = name; runtime.reset(); refresh(); refreshPresetSelect();
+    persistPresets(); statusEl.textContent = 'Loaded · ' + name;
+  }
+  function savePreset() {
+    behaviorPresets[activePreset] = graph.serialize(); persistPresets(); statusEl.textContent = 'Saved · ' + activePreset;
+  }
   let previousPaused = false;
   const runtimeDetailEl = overlay.querySelector('.behavior-runtime-detail');
   function refresh() { countEl.textContent = graph._nodes.length + ' nodes'; graph._nodes.forEach(node => { node.size[0] = Math.max(node.size[0], 300); node.size[1] = Math.max(node.size[1], 132); }); graphCanvas.setDirty(true, true); }
@@ -300,11 +333,15 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
     else if (action === 'zoom-in') graphCanvas.setZoom(Math.min(2, graphCanvas.ds.scale * 1.2), [canvasEl.width / 2, canvasEl.height / 2]);
     else if (action === 'zoom-out') graphCanvas.setZoom(Math.max(.2, graphCanvas.ds.scale / 1.2), [canvasEl.width / 2, canvasEl.height / 2]);
     else if (action === 'save') {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(graph.serialize())); runtime.setEnabled(true); statusEl.textContent = 'Saved · graph active'; overlay.querySelector('.behavior-runtime-status').textContent = 'GRAPH RUNTIME: ACTIVE'; }
-      catch { statusEl.textContent = 'Could not save graph'; }
+      savePreset(); runtime.setEnabled(true); overlay.querySelector('.behavior-runtime-status').textContent = 'GRAPH RUNTIME: ACTIVE';
+    } else if (action === 'save-as') {
+      const requested = prompt('Name this behavior preset:', activePreset);
+      const name = requested?.trim();
+      if (name) { activePreset = name; savePreset(); refreshPresetSelect(); }
     } else if (action === 'export') {
-      const blob = new Blob([JSON.stringify(graph.serialize(), null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'evrend-behavior-graph.json'; a.click(); URL.revokeObjectURL(url);
+      const payload = { project: 'Evrend', type: 'behavior-graph-presets', version: 1, activePreset, presets: behaviorPresets };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'evrend-behavior-presets.json'; a.click(); URL.revokeObjectURL(url);
     } else if (action === 'import') overlay.querySelector('.behavior-file-input').click();
     else if (button.dataset.node) {
       const node = LiteGraph.createNode(button.dataset.node);
@@ -313,8 +350,19 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
   });
   overlay.querySelector('.behavior-file-input').addEventListener('change', async event => {
     const file = event.target.files?.[0]; if (!file) return;
-    try { const data = JSON.parse(await file.text()); if (!Array.isArray(data.nodes)) throw new Error('Invalid graph'); graph.configure(data); runtime.reset(); refresh(); statusEl.textContent = 'Imported · save to apply'; }
-    catch { statusEl.textContent = 'Invalid graph JSON'; }
+    try {
+      const data = JSON.parse(await file.text());
+      const incoming = data.presets || (Array.isArray(data.nodes) ? { 'Imported': data } : null);
+      if (!incoming || typeof incoming !== 'object') throw new Error('Invalid behavior preset file');
+      let count = 0;
+      for (const [name, preset] of Object.entries(incoming)) {
+        if (name.trim() && Array.isArray(preset?.nodes)) { behaviorPresets[name] = preset; count++; }
+      }
+      if (!count) throw new Error('No valid graphs found');
+      const requested = data.activePreset;
+      activePreset = requested && behaviorPresets[requested] ? requested : Object.keys(incoming).find(name => behaviorPresets[name]) || activePreset;
+      loadPreset(activePreset); statusEl.textContent = 'Imported ' + count + ' preset(s)';
+    } catch (error) { statusEl.textContent = 'Import failed · ' + error.message; }
     event.target.value = '';
   });
   let drag = null;
@@ -362,6 +410,9 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
     const banner = overlay.querySelector('.behavior-runtime-status');
     banner.textContent = `GRAPH RUNTIME: ${state.state.toUpperCase()}`;
   }, 250);
+  presetSelect.addEventListener('change', () => loadPreset(presetSelect.value));
+  refreshPresetSelect();
+  persistPresets();
   refresh(); resize();
   return {
     update: runtime.update,
