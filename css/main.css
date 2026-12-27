@@ -311,3 +311,12 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
 .tuning-note { margin:0; color:#9eab98; font-size:9px; line-height:1.45; }
 
 #debug-panel { max-height:calc(100vh - 80px); overflow-y:auto; scrollbar-width:thin; }
+
+/* Tuning weapon accordions: keep the panel compact until a weapon is selected. */
+#tuning .tuning-group { display:block; padding:0 0 8px; }
+#tuning .tuning-group > summary { cursor:pointer; list-style:none; color:#d9c99d; font-size:10px; font-weight:800; letter-spacing:.1em; padding:2px 0; }
+#tuning .tuning-group > summary::-webkit-details-marker { display:none; }
+#tuning .tuning-group > summary::after { content:"+"; float:right; color:#aebba7; }
+#tuning .tuning-group[open] > summary { margin-bottom:8px; }
+#tuning .tuning-group[open] > summary::after { content:"−"; }
+#tuning .tuning-group > label { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px 8px; margin:6px 0; }
