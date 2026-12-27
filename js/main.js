@@ -59,7 +59,7 @@ const crossbow=weaponPart('crossbow');crossbow.position.set(.45,-.393,-.47);cons
 const maul=weaponPart('maul');maul.position.x=.34;cylinder(maul,.035,.035,.92,[0,.40,0],'#49382d',8);
 const maulHeadShape=new THREE.Shape();const maulHalfW=.13,maulHalfH=.21,maulCorner=.045;
 maulHeadShape.moveTo(-maulHalfW+maulCorner,-maulHalfH);maulHeadShape.lineTo(maulHalfW-maulCorner,-maulHalfH);maulHeadShape.quadraticCurveTo(maulHalfW,-maulHalfH,maulHalfW,-maulHalfH+maulCorner);maulHeadShape.lineTo(maulHalfW,maulHalfH-maulCorner);maulHeadShape.quadraticCurveTo(maulHalfW,maulHalfH,maulHalfW-maulCorner,maulHalfH);maulHeadShape.lineTo(-maulHalfW+maulCorner,maulHalfH);maulHeadShape.quadraticCurveTo(-maulHalfW,maulHalfH,-maulHalfW,maulHalfH-maulCorner);maulHeadShape.lineTo(-maulHalfW,-maulHalfH+maulCorner);maulHeadShape.quadraticCurveTo(-maulHalfW,-maulHalfH,-maulHalfW+maulCorner,-maulHalfH);
-const maulHead=new THREE.Mesh(new THREE.ExtrudeGeometry(maulHeadShape,{depth:.20,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018}),mat('#363b40',.62,.08));maulHead.position.set(0,.83,-.10);maulHead.rotation.set(0,Math.PI/2,Math.PI/2);maul.add(maulHead);
+const maulHead=new THREE.Mesh(new THREE.ExtrudeGeometry(maulHeadShape,{depth:.20,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018}),mat('#363b40',.62,.08));maulHead.position.set(0,.83,0);maulHead.rotation.set(Math.PI/2,0,0);maul.add(maulHead);
 const staff=weaponPart('staff');staff.position.set(.52,-.32,0);cylinder(staff,.035,.035,1.02,[0,.46,0],'#70432c',8);cylinder(staff,.045,.045,.09,[0,.66,0],'#9b7044',8);const staffFork=new THREE.Mesh(new THREE.TorusGeometry(.19,.04,7,18,Math.PI*1.55),mat('#8b4b2e',.48,.08));staffFork.position.set(0,.88,0);staffFork.rotation.z=-.72;staff.add(staffFork);const staffOrb=new THREE.Mesh(new THREE.SphereGeometry(.10,12,10),new THREE.MeshStandardMaterial({color:'#a9df91',emissive:'#558b49',emissiveIntensity:.4,roughness:.28}));staffOrb.position.set(0,.93,0);staff.add(staffOrb);
 const weaponIdleAngles={sword:-43*Math.PI/180,crossbow:0,maul:0,staff:0};
 const weaponIdlePositions={sword:{x:0,y:0,z:0},crossbow:{x:.45,y:-.393,z:-.47},maul:{x:.34,y:0,z:0},staff:{x:.52,y:-.32,z:0}};
@@ -941,17 +941,174 @@ const tuningBindings={
   armorEffect:(weapon,value)=>playerWeaponStats[weapon].armorEffect=value,
   armorExponent:(weapon,value)=>playerWeaponStats[weapon].armorExponent=value
 };
-document.querySelectorAll('[data-tuning-stat]').forEach(input=>{
-  const weapon=input.dataset.weapon,stat=input.dataset.tuningStat;
-  const read=()=>stat==='range'?weaponRanges[weapon]:stat==='stand'?attackStandDurations[weapon]:stat==='surgeCost'?surgeAttackCosts[weapon]:stat==='surgeGeneration'?playerWeaponStats[weapon].surgeGeneration:stat==='surgeMultiplier'?surgeAttackMultipliers[weapon]:playerWeaponStats[weapon][stat];
-  input.value=read();
+const tuningWeapons=['sword','crossbow','hammer','staff'];
+const tuningStats=['damage','interval','range','stand','manaCost','surgeGeneration','surgeCost','surgeMultiplier','armorEffect','armorExponent'];
+const tuningStorageKey='evrend-tuning-presets-v1';
+const tuningActiveKey='evrend-tuning-active-preset-v1';
+function readTuningValues(){
+  const values={};
+  for(const weapon of tuningWeapons){
+    values[weapon]={};
+    for(const stat of tuningStats){
+      const value=stat==='range'?weaponRanges[weapon]:
+        stat==='stand'?attackStandDurations[weapon]:
+        stat==='surgeCost'?surgeAttackCosts[weapon]:
+        stat==='surgeMultiplier'?surgeAttackMultipliers[weapon]:
+        playerWeaponStats[weapon][stat];
+      if(value!==undefined) values[weapon][stat]=value;
+    }
+  }
+  return values;
+}
+function applyTuningValues(values){
+  for(const weapon of tuningWeapons){
+    if(!values?.[weapon]) continue;
+    for(const stat of tuningStats){
+      const value=values[weapon][stat];
+      if(value===undefined) continue;
+      if(!Number.isFinite(value)||value<0) throw new Error('Invalid '+weapon+'.'+stat+' value');
+      if(stat==='armorEffect'&&value>1) throw new Error('Armor scaling must be between 0 and 1');
+      if(stat==='armorExponent'&&value===0) throw new Error('Armor exponent must be greater than 0');
+      if(stat==='interval'&&value===0) throw new Error('Attack interval must be greater than 0');
+      if(stat==='manaCost'&&playerWeaponStats[weapon].manaCost===undefined) continue;
+      tuningBindings[stat]?.(weapon,value);
+    }
+  }
+}
+const bakedTuningDefaults=readTuningValues();
+let tuningPresets={Default:bakedTuningDefaults};
+try{
+  const saved=JSON.parse(localStorage.getItem(tuningStorageKey)||'{}');
+  if(saved&&typeof saved==='object'&&saved.presets&&typeof saved.presets==='object'){
+    for(const [name,values] of Object.entries(saved.presets)){
+      if(name!=='Default'&&values&&typeof values==='object') tuningPresets[name]=values;
+    }
+  }
+}catch(error){console.warn('Could not read saved tuning presets.',error);}
+let activeTuningPreset=localStorage.getItem(tuningActiveKey)||'Default';
+if(!tuningPresets[activeTuningPreset]) activeTuningPreset='Default';
+let tuningDirty=false;
+const tuningSelect=document.getElementById('tuning-preset-select');
+const tuningStatus=document.getElementById('tuning-status');
+const tuningSaveButton=document.getElementById('tuning-save');
+const tuningInputs=[...document.querySelectorAll('[data-tuning-stat]')];
+function persistTuningPresets(){
+  try{
+    localStorage.setItem(tuningStorageKey,JSON.stringify({presets:tuningPresets}));
+    localStorage.setItem(tuningActiveKey,activeTuningPreset);
+  }catch(error){setTuningStatus('Could not save to browser storage.');}
+}
+function setTuningStatus(message){
+  tuningStatus.textContent=message;
+}
+function refreshTuningUI(){
+  const values=readTuningValues();
+  tuningInputs.forEach(input=>{
+    const value=values[input.dataset.weapon]?.[input.dataset.tuningStat];
+    if(value!==undefined) input.value=value;
+  });
+  tuningSelect.innerHTML='';
+  Object.keys(tuningPresets).forEach(name=>{
+    const option=document.createElement('option');
+    option.value=name;option.textContent=name;
+    tuningSelect.append(option);
+  });
+  tuningSelect.value=activeTuningPreset;
+  tuningSaveButton.disabled=activeTuningPreset==='Default';
+  tuningSaveButton.textContent=activeTuningPreset==='Default'?'Save (use Save As)':'Save';
+  tuningStatus.textContent=tuningDirty?'UNSAVED CHANGES':activeTuningPreset+' · SAVED';
+}
+function updateTuningDirtyState(){
+  tuningDirty=JSON.stringify(readTuningValues())!==JSON.stringify(tuningPresets[activeTuningPreset]);
+  refreshTuningUI();
+}
+function loadTuningPreset(name){
+  if(!tuningPresets[name]) return;
+  applyTuningValues(tuningPresets[name]);
+  activeTuningPreset=name;
+  tuningDirty=false;
+  persistTuningPresets();
+  refreshTuningUI();
+}
+tuningInputs.forEach(input=>{
   input.addEventListener('change',()=>{
-    const value=Number(input.value);
-    if(!Number.isFinite(value)||value<0){input.value=read();return;}
+    const weapon=input.dataset.weapon,stat=input.dataset.tuningStat,value=Number(input.value);
+    const current=readTuningValues()[weapon]?.[stat];
+    if(!Number.isFinite(value)||value<0||(stat==='armorEffect'&&value>1)||(stat==='armorExponent'&&value===0)||(stat==='interval'&&value===0)||current===undefined){
+      input.value=current??'';setTuningStatus('Invalid value.');return;
+    }
     tuningBindings[stat]?.(weapon,value);
-    input.value=read();
+    updateTuningDirtyState();
   });
 });
+tuningSelect.addEventListener('change',()=>loadTuningPreset(tuningSelect.value));
+tuningSaveButton.addEventListener('click',()=>{
+  if(activeTuningPreset==='Default') return;
+  tuningPresets[activeTuningPreset]=readTuningValues();
+  tuningDirty=false;persistTuningPresets();refreshTuningUI();
+});
+document.getElementById('tuning-save-as').addEventListener('click',()=>{
+  const name=prompt('Name this preset:');
+  if(!name||!name.trim()) return;
+  const cleanName=name.trim();
+  if(cleanName==='Default'){setTuningStatus('Default is protected. Choose another name.');return;}
+  tuningPresets[cleanName]=readTuningValues();
+  activeTuningPreset=cleanName;tuningDirty=false;
+  persistTuningPresets();refreshTuningUI();
+});
+document.getElementById('tuning-reset').addEventListener('click',()=>{
+  loadTuningPreset(activeTuningPreset);
+  setTuningStatus('Restored '+activeTuningPreset+'.');
+});
+document.getElementById('tuning-copy-values').addEventListener('click',async()=>{
+  const payload={project:'Evrend',type:'weapon-tuning-values',version:1,values:readTuningValues()};
+  const text=JSON.stringify(payload,null,2);
+  try{
+    await navigator.clipboard.writeText(text);
+    setTuningStatus('Values copied. Paste the JSON into ChatGPT.');
+  }catch(error){
+    const area=document.createElement('textarea');
+    area.value=text;area.style.position='fixed';area.style.opacity='0';
+    document.body.append(area);area.select();
+    const copied=document.execCommand('copy');area.remove();
+    setTuningStatus(copied?'Values copied. Paste the JSON into ChatGPT.':'Clipboard unavailable. Use Export instead.');
+  }
+});
+document.getElementById('tuning-export').addEventListener('click',()=>{
+  const payload={project:'Evrend',type:'weapon-tuning-presets',version:1,activePreset,presets:tuningPresets};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download='evrend-tuning-presets.json';link.click();URL.revokeObjectURL(url);
+});
+const tuningImportInput=document.getElementById('tuning-import-file');
+document.getElementById('tuning-import').addEventListener('click',()=>tuningImportInput.click());
+tuningImportInput.addEventListener('change',async()=>{
+  const file=tuningImportInput.files?.[0];if(!file)return;
+  try{
+    const imported=JSON.parse(await file.text());
+    const incoming=imported.presets||{'Imported':imported.values};
+    if(!incoming||typeof incoming!=='object') throw new Error('Unrecognized preset file.');
+    let count=0;
+    for(const [name,values] of Object.entries(incoming)){
+      if(name==='Default'||!values||typeof values!=='object') continue;
+      const validated=JSON.parse(JSON.stringify(bakedTuningDefaults));
+      for(const weapon of tuningWeapons){
+        for(const [stat,value] of Object.entries(values[weapon]||{})){
+          if(!tuningStats.includes(stat)) continue;
+          if(!Number.isFinite(value)||value<0||(stat==='armorEffect'&&value>1)) throw new Error('Invalid '+weapon+'.'+stat);
+          if(stat==='manaCost'&&playerWeaponStats[weapon].manaCost===undefined) continue;
+          validated[weapon][stat]=value;
+        }
+      }
+      tuningPresets[name]=validated;count++;
+    }
+    if(!count) throw new Error('No importable presets found.');
+    activeTuningPreset=imported.activePreset&&tuningPresets[imported.activePreset]?imported.activePreset:Object.keys(incoming).find(name=>name!=='Default'&&tuningPresets[name])||'Default';
+    loadTuningPreset(activeTuningPreset);setTuningStatus('Imported '+count+' preset(s).');
+  }catch(error){setTuningStatus('Import failed: '+error.message);}
+  tuningImportInput.value='';
+});
+refreshTuningUI();
 
 const devToolsSection = document.getElementById('debug-tools');
 const devToolsToggle = document.getElementById('dev-tools-toggle');
