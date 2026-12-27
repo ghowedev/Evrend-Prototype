@@ -311,6 +311,10 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
 .tuning-note { margin:0; color:#9eab98; font-size:9px; line-height:1.45; }
 
 #debug-panel { max-height:calc(100vh - 80px); overflow-y:auto; scrollbar-width:thin; }
+#debug-panel > #debug-tools,
+#debug-panel > #ui-options,
+#debug-panel > #tuning { flex:0 0 auto; min-height:max-content; }
+#debug-tools > .dev-tools-body { flex:0 0 auto; }
 
 /* Tuning weapon accordions: keep the panel compact until a weapon is selected. */
 #tuning .tuning-group { display:block; padding:0 0 8px; }
