@@ -2,7 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 import { createPlayerState, PLAYER_MOVEMENT } from './player.js';
 import { createEnemyState } from './enemies.js';
 import { distance, enemySurfaceDistance, resolveEnemyCollision, buildPath, attackApproachPoint } from './movement.js';
-import { weaponRanges, attackInterval, playerWeaponStats, attackStandDurations, weaponNames } from './weapons.js';
+import { weaponRanges, attackInterval, playerWeaponStats, attackStandDurations, surgeAttackCosts, surgeAttackMultipliers, weaponNames } from './weapons.js';
 import { combatSpellRanges } from './spells.js';
 import { damageAfterArmor, calculateAttackDamage, blockedDamage, projectileHitsBounds } from './combat.js';
 import { createSurgeSystem } from './surge.js';
@@ -162,7 +162,7 @@ document.querySelectorAll('.spell-icon').forEach(button=>button.addEventListener
 }));
 initializeInventory({ player, getAttackTimer:()=>attackTimer, setAttackTimer:value=>{attackTimer=value;}, showPlayerResourceHud:()=>showPlayerResourceHud(), healFloats, getPhysicalBuffTimer:()=>physicalBuffTimer, setPhysicalBuffTimer:value=>{physicalBuffTimer=value;} });
 const surgeSystem = createSurgeSystem({ player, explosions });
-function addSurge(damage) { surgeSystem.add(damage); }
+function addSurge(damage,weapon) { surgeSystem.add(damage,playerWeaponStats[weapon]?.surgeGeneration??3); }
 
 let resourceHudTimer = 0;
 function showPlayerResourceHud() {
@@ -455,13 +455,13 @@ function firePlayerAttack(weapon) {
     const attuned=consumeAttunement();
     if(weapon==='hammer')enemy.armor=Math.max(0,enemy.armor-weaponStats.armorReduction);
     const damage=calculateAttackDamage(weaponStats.damage,weaponStats.armorEffect,weaponStats.armorExponent??1,enemy.armor,enemy.maxArmor,physicalBuffTimer>0?2:1,surgeMultiplier);
-    enemy.hp=Math.max(0,enemy.hp-damage);if(!surgeAttack)addSurge(damage);addHitsplat(enemy.x,enemy.y,damage,'enemy');attackFlash=.12;
+    enemy.hp=Math.max(0,enemy.hp-damage);if(!surgeAttack)addSurge(damage,weapon);addHitsplat(enemy.x,enemy.y,damage,'enemy');attackFlash=.12;
     if(surgeAttack)explosions.push({x:enemy.x,y:enemy.y,age:0,type:weapon==='sword'?'swordSurgeImpact':'surgeImpact'});
     if(attuned)restoreAttunementMana(damage);
   } else {
     const attuned=consumeAttunement();
     const startX=player.x+Math.cos(player.angle)*38,startY=player.y+Math.sin(player.angle)*38;
-    projectiles.push({x:startX,y:startY,vx:Math.cos(player.angle)*weaponStats.speed,vy:Math.sin(player.angle)*weaponStats.speed,radius:weapon==='crossbow'?5:10,damage:weaponStats.damage*(physicalBuffTimer>0?2:1)*surgeMultiplier,armorEffect:weaponStats.armorEffect,armorExponent:weaponStats.armorExponent??1,type:weapon==='crossbow'?'playerBolt':'playerOrb',travelled:0,maxDistance:weaponRanges[weapon]+55,attuned,surgeAttack});
+    projectiles.push({x:startX,y:startY,vx:Math.cos(player.angle)*weaponStats.speed,vy:Math.sin(player.angle)*weaponStats.speed,radius:weapon==='crossbow'?5:10,damage:weaponStats.damage*(physicalBuffTimer>0?2:1)*surgeMultiplier,armorEffect:weaponStats.armorEffect,armorExponent:weaponStats.armorExponent??1,type:weapon==='crossbow'?'playerBolt':'playerOrb',travelled:0,maxDistance:weaponRanges[weapon]+55,attuned,surgeAttack,weapon});
   }
   attackTimerDuration=weaponStats.interval||attackInterval;attackTimer=attackTimerDuration;
   if(enemy.hp<=0){playerState='idle';target=null;attackWindup=null;}
@@ -715,7 +715,7 @@ function update(dt) {
       if (enemy.hp > 0 && projectileHitsBounds(p.x,p.y,p.radius,enemy.x-half,enemy.y-half,enemy.x+half,enemy.y+half)) {
         const dealtDamage = calculateDamage(p.damage, p.armorEffect ?? 0, p.armorExponent ?? 1);
         enemy.hp = Math.max(0, enemy.hp-dealtDamage);
-        if(p.type==='playerBolt'&&!p.surgeAttack)addSurge(dealtDamage);
+        if(p.type==='playerBolt'&&!p.surgeAttack)addSurge(dealtDamage,p.weapon);
         addHitsplat(enemy.x, enemy.y, dealtDamage, 'enemy');
         if(p.surgeAttack)explosions.push({x:enemy.x,y:enemy.y,age:0,type:'surgeImpact'});
         if(p.attuned)restoreAttunementMana(dealtDamage);
