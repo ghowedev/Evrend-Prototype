@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Evrend — Combat Prototype</title>
-  <link rel="stylesheet" href="./css/main.css?v=0.37">
+  <link rel="stylesheet" href="./css/main.css?v=0.38">
   <link rel="stylesheet" href="./css/ui.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/css/litegraph.css">
 
@@ -50,7 +50,7 @@
   <section id="tuning" aria-label="Weapon tuning">
     <button type="button" class="panel-section-toggle" aria-expanded="false">TUNING</button>
     <div class="tuning-body" hidden>
-      <div class="tuning-group"><h3>SWORD</h3>
+      <details class="tuning-group"><summary>SWORD</summary>
         <label>Damage<input type="number" min="0" step="1" data-tuning-stat="damage" data-weapon="sword"></label>
         <label>Attack interval (s)<input type="number" min="0.05" step="0.05" data-tuning-stat="interval" data-weapon="sword"></label>
         <label>Attack range<input type="number" min="0" step="1" data-tuning-stat="range" data-weapon="sword"></label>
@@ -60,8 +60,8 @@
         <label>Surge damage multiplier<input type="number" min="0" step="0.1" data-tuning-stat="surgeMultiplier" data-weapon="sword"></label>
         <label>Armor scaling<input type="number" min="0" max="1" step="0.05" data-tuning-stat="armorEffect" data-weapon="sword"></label>
         <label>Armor scaling exponent<input type="number" min="0.1" step="0.05" data-tuning-stat="armorExponent" data-weapon="sword"></label>
-      </div>
-      <div class="tuning-group"><h3>CROSSBOW</h3>
+      </details>
+      <details class="tuning-group"><summary>CROSSBOW</summary>
         <label>Damage<input type="number" min="0" step="1" data-tuning-stat="damage" data-weapon="crossbow"></label>
         <label>Attack interval (s)<input type="number" min="0.05" step="0.05" data-tuning-stat="interval" data-weapon="crossbow"></label>
         <label>Attack range<input type="number" min="0" step="1" data-tuning-stat="range" data-weapon="crossbow"></label>
@@ -71,8 +71,8 @@
         <label>Surge damage multiplier<input type="number" min="0" step="0.1" data-tuning-stat="surgeMultiplier" data-weapon="crossbow"></label>
         <label>Armor scaling<input type="number" min="0" max="1" step="0.05" data-tuning-stat="armorEffect" data-weapon="crossbow"></label>
         <label>Armor scaling exponent<input type="number" min="0.1" step="0.05" data-tuning-stat="armorExponent" data-weapon="crossbow"></label>
-      </div>
-      <div class="tuning-group"><h3>WARHAMMER</h3>
+      </details>
+      <details class="tuning-group"><summary>WARHAMMER</summary>
         <label>Damage<input type="number" min="0" step="1" data-tuning-stat="damage" data-weapon="hammer"></label>
         <label>Attack interval (s)<input type="number" min="0.05" step="0.05" data-tuning-stat="interval" data-weapon="hammer"></label>
         <label>Attack range<input type="number" min="0" step="1" data-tuning-stat="range" data-weapon="hammer"></label>
@@ -82,8 +82,8 @@
         <label>Surge damage multiplier<input type="number" min="0" step="0.1" data-tuning-stat="surgeMultiplier" data-weapon="hammer"></label>
         <label>Armor scaling<input type="number" min="0" max="1" step="0.05" data-tuning-stat="armorEffect" data-weapon="hammer"></label>
         <label>Armor scaling exponent<input type="number" min="0.1" step="0.05" data-tuning-stat="armorExponent" data-weapon="hammer"></label>
-      </div>
-      <div class="tuning-group"><h3>STAFF</h3>
+      </details>
+      <details class="tuning-group"><summary>STAFF</summary>
         <label>Damage<input type="number" min="0" step="1" data-tuning-stat="damage" data-weapon="staff"></label>
         <label>Attack interval (s)<input type="number" min="0.05" step="0.05" data-tuning-stat="interval" data-weapon="staff"></label>
         <label>Attack range<input type="number" min="0" step="1" data-tuning-stat="range" data-weapon="staff"></label>
@@ -94,7 +94,7 @@
         <label>Surge damage multiplier<input type="number" min="0" step="0.1" data-tuning-stat="surgeMultiplier" data-weapon="staff"></label>
         <label>Armor scaling<input type="number" min="0" max="1" step="0.05" data-tuning-stat="armorEffect" data-weapon="staff"></label>
         <label>Armor scaling exponent<input type="number" min="0.1" step="0.05" data-tuning-stat="armorExponent" data-weapon="staff"></label>
-      </div>
+      </details>
       <p class="tuning-note">Armor scaling controls maximum armor mitigation; the exponent controls how mitigation ramps with armor. Values apply immediately after editing.</p>
     </div>
   </section>
@@ -134,7 +134,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.37</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.38</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -169,6 +169,6 @@
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
 <script src="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/build/litegraph.min.js"></script>
-  <script type="module" src="./js/main.js?v=0.37"></script>
+  <script type="module" src="./js/main.js?v=0.38"></script>
 </body>
 </html>
