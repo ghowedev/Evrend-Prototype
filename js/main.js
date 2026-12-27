@@ -918,6 +918,38 @@ uiOptionsToggle.addEventListener('click', () => {
 });
 
 
+const tuningSection=document.getElementById('tuning');
+const tuningToggle=tuningSection.querySelector('.panel-section-toggle');
+tuningToggle.addEventListener('click',()=>{
+  const expanded=tuningToggle.getAttribute('aria-expanded')!=='true';
+  tuningToggle.setAttribute('aria-expanded',String(expanded));
+  tuningSection.classList.toggle('expanded',expanded);
+  tuningSection.querySelector('.tuning-body').hidden=!expanded;
+});
+const tuningBindings={
+  damage:(weapon,value)=>playerWeaponStats[weapon].damage=value,
+  interval:(weapon,value)=>playerWeaponStats[weapon].interval=value,
+  range:(weapon,value)=>weaponRanges[weapon]=value,
+  stand:(weapon,value)=>attackStandDurations[weapon]=value,
+  manaCost:(weapon,value)=>{if(playerWeaponStats[weapon].manaCost!==undefined)playerWeaponStats[weapon].manaCost=value;},
+  surgeGeneration:(weapon,value)=>playerWeaponStats[weapon].surgeGeneration=value,
+  surgeCost:(weapon,value)=>surgeAttackCosts[weapon]=value,
+  surgeMultiplier:(weapon,value)=>surgeAttackMultipliers[weapon]=value,
+  armorEffect:(weapon,value)=>playerWeaponStats[weapon].armorEffect=value,
+  armorExponent:(weapon,value)=>playerWeaponStats[weapon].armorExponent=value
+};
+document.querySelectorAll('[data-tuning-stat]').forEach(input=>{
+  const weapon=input.dataset.weapon,stat=input.dataset.tuningStat;
+  const read=()=>stat==='range'?weaponRanges[weapon]:stat==='stand'?attackStandDurations[weapon]:stat==='surgeCost'?surgeAttackCosts[weapon]:stat==='surgeGeneration'?playerWeaponStats[weapon].surgeGeneration:stat==='surgeMultiplier'?surgeAttackMultipliers[weapon]:playerWeaponStats[weapon][stat];
+  input.value=read();
+  input.addEventListener('change',()=>{
+    const value=Number(input.value);
+    if(!Number.isFinite(value)||value<0){input.value=read();return;}
+    tuningBindings[stat]?.(weapon,value);
+    input.value=read();
+  });
+});
+
 const devToolsSection = document.getElementById('debug-tools');
 const devToolsToggle = document.getElementById('dev-tools-toggle');
 const devToolsBody = devToolsSection.querySelector('.dev-tools-body');
