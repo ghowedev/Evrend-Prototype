@@ -298,3 +298,14 @@ canvas { display:block; background:#879b78; border:2px solid #64745c; box-shadow
 }
 #debug-tools.collapsed > .dev-tools-body,
 #debug-tools > .dev-tools-body[hidden] { display:none !important; }
+
+/* Weapon Tuning panel */
+#tuning { border:1px solid #596657; border-radius:7px; overflow:hidden; background:#242d25; }
+#tuning .panel-section-toggle { display:flex; width:100%; align-items:center; justify-content:flex-start; padding:10px 11px; border:0; border-radius:0; background:#303b30; color:#dfe6d8; font-size:10px; letter-spacing:.09em; text-align:left; }
+.tuning-body { display:grid; gap:10px; padding:9px; max-height:58vh; overflow-y:auto; }
+.tuning-body[hidden] { display:none !important; }
+.tuning-group { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px 8px; padding-bottom:9px; border-bottom:1px solid #53614f; }
+.tuning-group h3 { grid-column:1/-1; margin:0 0 2px; color:#d9c99d; font-size:10px; letter-spacing:.1em; }
+.tuning-group label { display:contents; color:#d7dfd2; font-size:10px; }
+.tuning-group input { width:68px; min-width:0; padding:4px 5px; border:1px solid #697663; border-radius:4px; background:#151b17; color:#f3f0df; text-align:center; font:600 10px system-ui,sans-serif; }
+.tuning-note { margin:0; color:#9eab98; font-size:9px; line-height:1.45; }
