@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Evrend — Combat Prototype</title>
-  <link rel="stylesheet" href="./css/main.css?v=0.41">
+  <link rel="stylesheet" href="./css/main.css?v=0.42">
   <link rel="stylesheet" href="./css/ui.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/css/litegraph.css">
 
@@ -50,6 +50,21 @@
   <section id="tuning" aria-label="Weapon tuning">
     <button type="button" class="panel-section-toggle" aria-expanded="false">TUNING</button>
     <div class="tuning-body" hidden>
+      <div class="tuning-workflow">
+        <label class="tuning-preset-row">Active preset<select id="tuning-preset-select"></select></label>
+        <div class="tuning-action-grid">
+          <button type="button" id="tuning-save">Save</button>
+          <button type="button" id="tuning-save-as">Save As</button>
+          <button type="button" id="tuning-reset">Reset</button>
+        </div>
+        <div class="tuning-action-grid">
+          <button type="button" id="tuning-copy-values" class="tuning-copy-button">Copy Values for ChatGPT</button>
+          <button type="button" id="tuning-export">Export</button>
+          <button type="button" id="tuning-import">Import</button>
+          <input type="file" id="tuning-import-file" accept="application/json,.json" hidden>
+        </div>
+        <div id="tuning-status" role="status">Default · BAKED</div>
+      </div>
       <details class="tuning-group"><summary>SWORD</summary>
         <label>Damage<input type="number" min="0" step="1" data-tuning-stat="damage" data-weapon="sword"></label>
         <label>Attack interval (s)<input type="number" min="0.05" step="0.05" data-tuning-stat="interval" data-weapon="sword"></label>
@@ -134,7 +149,7 @@
 </div>
 </div>
 <div id="game-layout">
-<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.41</span></div>
+<div id="arena-frame"><canvas id="arena" width="900" height="900" aria-label="WASD to move; left click to move or attack; right click to roll"></canvas><span id="version-label" aria-label="Game version">v 0.42</span></div>
 <div id="game-sidebar">
 <aside id="spellbook-panel" aria-label="Spellbook">
   <h2>Spellbook</h2>
@@ -169,6 +184,6 @@
 <div id="spell-cancel-indicator" aria-hidden="true"><div id="spell-cancel-center"><div id="spell-cancel-mark"></div></div></div>
 <div id="pause-overlay" aria-live="polite"><p>Execution suspended. Simulation state is preserved in memory; scheduled updates and state transitions will resume when processing is re-enabled.</p></div>
 <script src="https://cdn.jsdelivr.net/npm/litegraph.js@0.7.18/build/litegraph.min.js"></script>
-  <script type="module" src="./js/main.js?v=0.41"></script>
+  <script type="module" src="./js/main.js?v=0.42"></script>
 </body>
 </html>
