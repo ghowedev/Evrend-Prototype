@@ -210,6 +210,10 @@ document.querySelectorAll('.weapon-slot').forEach(slot => slot.addEventListener(
 window.addEventListener('keydown', event => {
   if(event.key==='Escape'){event.preventDefault();if(!event.repeat){gamePaused=!gamePaused;document.getElementById('pause-overlay').classList.toggle('active',gamePaused);if(gamePaused){keyState.clear();spellPointerHold=null;hideSpellCancel();}}return;}
   if(gamePaused)return;
+  // Do not let gameplay shortcuts fire while the player is editing Dev Tools inputs.
+  const editingControl = event.target instanceof HTMLElement &&
+    (event.target.matches('input, select, textarea') || event.target.isContentEditable);
+  if (editingControl) return;
   const key = event.key.toLowerCase();
   if (['w','a','s','d'].includes(key)) { event.preventDefault(); keyState.add(key); return; }
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
