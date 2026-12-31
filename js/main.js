@@ -647,11 +647,11 @@ function update(dt) {
       if(npcMoveAttack.timer<=0){npcMoveAttack.phase='approach';npcMoveAttack.timer=5;}
     }
   }
-  if (enemy.hp > 0 && (npcAttackMode==='auto' || npcAttackMode==='events')) {
+  if (enemy.hp > 0 && (npcAttackMode==='auto' || npcAttackMode==='events' || npcAttackMode==='destroyable')) {
     if (!enemyCharge && !laserBeam && !pendingDoubleAuto) {
       shotTimer -= dt;
       if (shotTimer <= 0) {
-        const chosenAttack = forcedAttack || (npcAttackMode==='auto' ? (Math.random()<.5?'C':'M') : (Math.random()<.5?'A':'B'));
+        const chosenAttack = forcedAttack || (npcAttackMode==='auto' ? (Math.random()<.5?'C':'M') : npcAttackMode==='destroyable' ? 'D' : (Math.random()<.5?'A':'B'));
         const willDouble=npcAttackMode==='auto'&&(doubleAutoAlways||Math.random()<.5);
         if (chosenAttack === 'A') {
           const fastShot = Math.random() < 0.5;
