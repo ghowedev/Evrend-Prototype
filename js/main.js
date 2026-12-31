@@ -80,7 +80,7 @@ const destroyableIndicatorCanvas=document.createElement('canvas');destroyableInd
 const destroyableIndicatorContext=destroyableIndicatorCanvas.getContext('2d');
 destroyableIndicatorContext.save();destroyableIndicatorContext.translate(64,64);
 destroyableIndicatorContext.beginPath();
-const indicatorStart=-Math.PI*.75,indicatorEnd=Math.PI*.75,indicatorSteps=54;
+const indicatorStart=Math.PI*.75,indicatorEnd=Math.PI*2.25,indicatorSteps=54;
 for(let n=0;n<=indicatorSteps;n++){
   const angle=indicatorStart+(indicatorEnd-indicatorStart)*n/indicatorSteps;
   const wave=Math.sin(n/indicatorSteps*Math.PI*24);
@@ -792,9 +792,9 @@ function update(dt) {
       const targetProjectile=projectiles.find(item=>item.id===p.targetProjectileId&&item.type==='destroyable'&&item.hp>0);
       if(targetProjectile&&Math.hypot(p.x-targetProjectile.x,p.y-targetProjectile.y)<=p.radius+targetProjectile.radius){
         explosions.push({x:targetProjectile.x,y:targetProjectile.y,age:0,type:'destroyableBreak'});
+        projectiles.splice(i,1);
         const targetIndex=projectiles.indexOf(targetProjectile);if(targetIndex>=0)projectiles.splice(targetIndex,1);
         if(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.targetProjectileId){target=null;playerState='idle';pathPoints=[];pathIndex=0;}
-        projectiles.splice(i,1);
       }else if(p.travelled>=p.maxDistance||p.x<-30||p.x>930||p.y<-30||p.y>930){projectiles.splice(i,1);}
     } else if (p.type === 'playerBolt' || p.type === 'playerOrb') {
       const stepX = p.vx * dt, stepY = p.vy * dt;
