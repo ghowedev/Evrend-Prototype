@@ -324,7 +324,7 @@ function issuePrimaryClick(p){
   const destroyable=projectiles.filter(item=>item.type==='destroyable'&&item.hp>0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
   if(destroyable&&Math.hypot(destroyable.x-p.x,destroyable.y-p.y)<=Math.max(24,destroyable.radius+14)){
     target={type:'destroyableProjectile',id:destroyable.id};playerState='attacking';
-    const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+currentAttackRange()-8;
+    const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+weaponRanges[selectedWeapon]-8;
     const approach={x:destroyable.x-(destroyable.x-player.x)/d*offset,y:destroyable.y-(destroyable.y-player.y)/d*offset};
     pathPoints=buildPath(player,enemy,approach);pathIndex=0;return;
   }
@@ -577,7 +577,7 @@ function update(dt) {
         const projectile=projectiles.find(item=>item.id===target.id&&item.type==='destroyable'&&item.hp>0);
         if(!projectile){playerState='idle';target=null;pathPoints=[];pathIndex=0;}
         else {
-          const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1,edgeGap=Math.max(0,d-player.radius-projectile.radius),attackRange=currentAttackRange();
+          const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1,edgeGap=Math.max(0,d-player.radius-projectile.radius),attackRange=weaponRanges[selectedWeapon];
           if(edgeGap>attackRange){const offset=player.radius+projectile.radius+attackRange-8;const approach={x:projectile.x-dx/d*offset,y:projectile.y-dy/d*offset};if(pathIndex>=pathPoints.length||distance(pathPoints[pathPoints.length-1],approach)>12){pathPoints=buildPath(player,enemy,approach);pathIndex=0;}followPath(dt,moveSpeed);}
           else{pathPoints=[];pathIndex=0;player.angle=Math.atan2(dy,dx);if(attackTimer===0){const standDuration=attackStandDurations[selectedWeapon]||0;if(standDuration>0){attackWindup={weapon:selectedWeapon,elapsed:0};playerState='winding';}else firePlayerAttack(selectedWeapon);}}
         }
