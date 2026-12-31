@@ -328,7 +328,7 @@ function addHitsplat(x,y,amount,targetType,chip=false) {
 }
 function issuePrimaryClick(p){
   const destroyable=projectiles.filter(item=>item.type==='destroyable'&&item.phase==='hover'&&item.hp>0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-  if(destroyable&&Math.hypot(destroyable.x-p.x,destroyable.y-p.y)<=Math.max(24,destroyable.radius+14)){
+  if(destroyable&&Math.hypot(destroyable.x-p.x,destroyable.y-p.y)<=destroyable.clickRadius){
     target={type:'destroyableProjectile',id:destroyable.id};playerState='attacking';
     const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+weaponRanges[selectedWeapon]-8;
     const approach={x:destroyable.x-(destroyable.x-player.x)/d*offset,y:destroyable.y-(destroyable.y-player.y)/d*offset};
@@ -351,7 +351,7 @@ canvas.addEventListener('pointermove',event=>{
   if(middleDragging)return;
   const p=canvasPoint(event);
   const hoveringEnemy=p.enemyHit;
-  const hoveringProjectile=projectiles.some(item=>item.type==='destroyable'&&item.phase==='hover'&&Math.hypot(item.x-p.x,item.y-p.y)<=Math.max(24,item.radius+14));
+  const hoveringProjectile=projectiles.some(item=>item.type==='destroyable'&&item.phase==='hover'&&Math.hypot(item.x-p.x,item.y-p.y)<=item.clickRadius);
   canvas.style.cursor=(hoveringEnemy||hoveringProjectile)?'pointer':'crosshair';
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -713,10 +713,12 @@ function update(dt) {
             if(enemyCharge.willDouble)pendingDoubleAuto={style:'M',remaining:.4};
             enemyCharge = null;
           } else if(enemyCharge.attack==='D') {
-            const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1;
-            const angle=Math.atan2(dy,dx)+(Math.random()-.5)*.72;
-            const speed=38;
-            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,height:1.25,verticalVelocity:2.1,age:0,hoverDuration:.75,homingDuration:.38,radius:13,hp:1,maxHp:1,damage:180,type:'destroyable',phase:'hover'});
+            const towardPlayer=Math.atan2(player.y-enemy.y,player.x-enemy.x);
+            const travelAngle=towardPlayer+(Math.random()-.5)*.9;
+            const travelDistance=105+Math.random()*145;
+            const destinationX=Math.max(35,Math.min(865,player.x+Math.cos(travelAngle)*travelDistance));
+            const destinationY=Math.max(35,Math.min(865,player.y+Math.sin(travelAngle)*travelDistance));
+            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,startX:enemy.x,startY:enemy.y,destinationX,destinationY,flightElapsed:0,flightDuration:.58,age:0,hoverDuration:1.5,homingDuration:.38,radius:13,clickRadius:19.5,hp:1,maxHp:1,damage:180,type:'destroyable',phase:'flight'});
             enemyCharge=null;
           } else {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=280;
@@ -781,10 +783,14 @@ function update(dt) {
       }
     } else if(p.type==='destroyable'){
       p.age+=dt;
-      if(p.phase==='hover'){
-        p.x+=p.vx*dt;p.y+=p.vy*dt;
-        p.height+=p.verticalVelocity*dt;
-        p.verticalVelocity-=5.8*dt;
+      if(p.phase==='flight'){
+        p.flightElapsed=Math.min(p.flightDuration,p.flightElapsed+dt);
+        const t=p.flightElapsed/p.flightDuration;
+        const eased=1-Math.pow(1-t,3);
+        p.x=p.startX+(p.destinationX-p.startX)*eased;
+        p.y=p.startY+(p.destinationY-p.startY)*eased;
+        if(p.flightElapsed>=p.flightDuration){p.phase='hover';p.age=0;}
+      }else if(p.phase==='hover'){
         if(p.age>=p.hoverDuration){
           p.phase='homing';p.homingElapsed=0;
           if(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.id){target=null;playerState='idle';pathPoints=[];pathIndex=0;}
@@ -870,9 +876,9 @@ function draw(dt=1/60){
   for(const fx of moveClickEffects){const t=fx.age/.55,point=worldPoint(fx.x,fx.y,.065),radius=.12+.38*t;const ripple=new THREE.Mesh(new THREE.RingGeometry(radius*.72,radius,36),new THREE.MeshBasicMaterial({color:'#c9ef91',transparent:true,opacity:.9*(1-t),side:THREE.DoubleSide,depthWrite:false}));ripple.rotation.x=-Math.PI/2;ripple.position.copy(point);dynamicGroup.add(ripple);const core=new THREE.Mesh(new THREE.CircleGeometry(.07*(1-t*.65),20),new THREE.MeshBasicMaterial({color:'#9de7a2',transparent:true,opacity:.42*(1-t),side:THREE.DoubleSide,depthWrite:false}));core.rotation.x=-Math.PI/2;core.position.y=.066;core.position.x=point.x;core.position.z=point.z;dynamicGroup.add(core);for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,shard=new THREE.Mesh(new THREE.OctahedronGeometry(.035*(1-t*.5)),new THREE.MeshBasicMaterial({color:'#e2f5b6',transparent:true,opacity:.9*(1-t)}));shard.position.set(point.x+Math.cos(a)*radius,point.y+.035,point.z+Math.sin(a)*radius);dynamicGroup.add(shard);}}
   if(target==='enemy'&&enemy.hp>0){const marker=new THREE.Mesh(new THREE.BoxGeometry(1.48,.03,1.48),new THREE.MeshBasicMaterial({color:0xbe3730,transparent:true,opacity:.62}));marker.position.set(ep.x,.05,ep.z);dynamicGroup.add(marker);}
   for(const p of projectiles){
-    const point=worldPoint(p.x,p.y,p.type==='destroyable'?p.height:.55);
+    const point=worldPoint(p.x,p.y,p.type==='destroyable'?.28:.55);
     if(p.type==='destroyable'){
-      if(p.phase==='hover'){
+      if(p.phase==='flight'||p.phase==='hover'){
         const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:destroyableIndicatorTexture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));sprite.position.copy(point);sprite.scale.set(.72,.72,1);sprite.renderOrder=30;dynamicGroup.add(sprite);
       }
     } else if(p.type==='fireball'){
