@@ -16,6 +16,11 @@ function registerNodes() {
     this.addWidget('toggle', 'Double attack', false, v => this.properties.doubleAttack = !!v);
     this.addWidget('combo', 'Style', 'Random', v => this.properties.attackStyle = v, { values: ['Random', 'Physical', 'Magic', 'Destroyable projectile'] });
   }
+  function DestroyableAuto() {
+    base(this, 'DESTROYABLE AUTO', '#c49a45');
+    this.properties = { duration: 0 };
+    this.addWidget('number', 'Duration', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
+  }
   function ActionEvents() {
     base(this, 'ACTION EVENTS', '#9b79c5');
     this.properties = { duration: 0, variant: 'Random' };
@@ -54,7 +59,7 @@ function registerNodes() {
     this.addWidget('number', 'HP threshold', 50, v => this.properties.threshold = Math.max(1, Math.min(99, Number(v) || 50)), { min: 1, max: 99, step: 1 });
   }
   [
-    ['evrend/start', Start], ['evrend/auto_attack', AutoAttacks],
+    ['evrend/start', Start], ['evrend/auto_attack', AutoAttacks], ['evrend/destroyable_auto', DestroyableAuto],
     ['evrend/action_event', ActionEvents], ['evrend/move_attack', MoveAttack],
     ['evrend/wait', WaitNode], ['evrend/condition', Condition],
     ['evrend/random', RandomBranch], ['evrend/loop', LoopNode],
@@ -161,11 +166,11 @@ function createRuntime(getGraphData) {
         }
         return { mode: 'idle', nodeId: node.id };
       }
-      if (node.type === 'evrend/auto_attack' || node.type === 'evrend/action_event' || node.type === 'evrend/move_attack') {
-        const mode = node.type === 'evrend/auto_attack' ? 'auto' : node.type === 'evrend/action_event' ? 'events' : 'move';
+      if (node.type === 'evrend/auto_attack' || node.type === 'evrend/destroyable_auto' || node.type === 'evrend/action_event' || node.type === 'evrend/move_attack') {
+        const mode = (node.type === 'evrend/auto_attack' || node.type === 'evrend/destroyable_auto') ? 'auto' : node.type === 'evrend/action_event' ? 'events' : 'move';
         const command = {
           mode, nodeId: node.id,
-          forcedAttack: node.type === 'evrend/action_event' ? (props.variant === 'Random' ? null : props.variant) : node.type === 'evrend/auto_attack' ? (props.attackStyle === 'Physical' ? 'C' : props.attackStyle === 'Magic' ? 'M' : props.attackStyle === 'Destroyable projectile' ? 'D' : null) : null,
+          forcedAttack: node.type === 'evrend/destroyable_auto' ? 'D' : node.type === 'evrend/action_event' ? (props.variant === 'Random' ? null : props.variant) : node.type === 'evrend/auto_attack' ? (props.attackStyle === 'Physical' ? 'C' : props.attackStyle === 'Magic' ? 'M' : props.attackStyle === 'Destroyable projectile' ? 'D' : null) : null,
           doubleAttack: node.type === 'evrend/auto_attack' && !!props.doubleAttack
         };
         if (lastCommand?.nodeId !== node.id) elapsed = 0;
@@ -234,7 +239,7 @@ export function initializeBehaviorGraph({ onPauseChange, onManualControl }) {
       <header class="behavior-titlebar"><div><strong>EVREND / BEHAVIOR GRAPH</strong><span>NPC logic editor</span></div><div class="behavior-actions"><label class="behavior-preset-label">Preset<select class="behavior-preset-select" aria-label="Active behavior preset"></select></label><button type="button" data-action="save">Save</button><button type="button" data-action="save-as">Save As</button><button type="button" data-action="export">Export</button><button type="button" data-action="import">Import</button><button type="button" data-action="close" aria-label="Close editor">×</button></div></header>
       <div class="behavior-body">
         <aside class="behavior-library"><div class="behavior-label">ADD NODE</div>
-          <button data-node="evrend/auto_attack">⚔ Auto Attacks</button><button data-node="evrend/action_event">✦ Action Events</button><button data-node="evrend/move_attack">➜ Move Attack</button><button data-node="evrend/wait">◷ Wait</button><button data-node="evrend/condition">◇ Condition</button><button data-node="evrend/random">⑂ Random Branch</button><button data-node="evrend/loop">↻ Loop</button><button data-node="evrend/phase">◉ Phase Trigger</button>
+          <button data-node="evrend/auto_attack">⚔ Auto Attacks</button><button data-node="evrend/destroyable_auto">✧ Destroyable Auto</button><button data-node="evrend/action_event">✦ Action Events</button><button data-node="evrend/move_attack">➜ Move Attack</button><button data-node="evrend/wait">◷ Wait</button><button data-node="evrend/condition">◇ Condition</button><button data-node="evrend/random">⑂ Random Branch</button><button data-node="evrend/loop">↻ Loop</button><button data-node="evrend/phase">◉ Phase Trigger</button>
           <p>Scroll to zoom. Drag empty space to pan. Drag sockets to connect nodes. Right-click a node for options.</p>
         </aside>
         <div class="behavior-canvas-wrap"><canvas class="behavior-canvas"></canvas><div class="behavior-canvas-tools"><button data-action="fit">Fit</button><button data-action="zoom-out">−</button><button data-action="zoom-in">+</button></div></div>
