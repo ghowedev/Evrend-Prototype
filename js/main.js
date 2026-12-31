@@ -736,10 +736,7 @@ function update(dt) {
   }
   for (let i=projectiles.length-1; i>=0; i--) {
     const p=projectiles[i];
-    if(p.type==='destroyable'){
-      const point=worldPoint(p.x,p.y,.55);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.20,1),new THREE.MeshStandardMaterial({color:'#e6a92c',emissive:'#a86b0b',emissiveIntensity:.8,metalness:.25,roughness:.35}));orb.position.copy(point);dynamicGroup.add(orb);
-      const spikes=new THREE.Group();spikes.position.copy(point);spikes.rotation.y=performance.now()/450;for(let n=0;n<8;n++){const a=n*Math.PI/4,spike=new THREE.Mesh(new THREE.ConeGeometry(.075,.25,4),new THREE.MeshBasicMaterial({color:'#ffdf54'}));spike.position.set(Math.cos(a)*.27,Math.sin(a)*.27,0);spike.rotation.z=-a-Math.PI/2;spikes.add(spike);}dynamicGroup.add(spikes);
-    } else if(p.type==='fireball'){
+    if(p.type==='fireball'){
       p.elapsed=Math.min(p.duration,p.elapsed+dt);const progress=p.elapsed/p.duration;p.x=p.startX+(p.targetX-p.startX)*progress;p.y=p.startY+(p.targetY-p.startY)*progress;
       if(p.elapsed>=p.duration){
         if(enemy.hp>0){const dealtDamage=calculateDamage(p.damage,p.armorEffect??0,p.armorExponent??1);enemy.hp=Math.max(0,enemy.hp-dealtDamage);addHitsplat(enemy.x,enemy.y,dealtDamage,'enemy');attackFlash=.12;if(enemy.hp<=0){playerState='idle';target=null;pathPoints=[];pathIndex=0;}}
@@ -843,7 +840,10 @@ function draw(dt=1/60){
   if(target==='enemy'&&enemy.hp>0){const marker=new THREE.Mesh(new THREE.BoxGeometry(1.48,.03,1.48),new THREE.MeshBasicMaterial({color:0xbe3730,transparent:true,opacity:.62}));marker.position.set(ep.x,.05,ep.z);dynamicGroup.add(marker);}
   for(const p of projectiles){
     const point=worldPoint(p.x,p.y,.55);
-    if(p.type==='fireball'){
+    if(p.type==='destroyable'){
+      const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.20,1),new THREE.MeshStandardMaterial({color:'#e6a92c',emissive:'#a86b0b',emissiveIntensity:.8,metalness:.25,roughness:.35}));orb.position.copy(point);dynamicGroup.add(orb);
+      const spikes=new THREE.Group();spikes.position.copy(point);spikes.rotation.y=performance.now()/450;for(let n=0;n<8;n++){const a=n*Math.PI/4,spike=new THREE.Mesh(new THREE.ConeGeometry(.075,.25,4),new THREE.MeshBasicMaterial({color:'#ffdf54'}));spike.position.set(Math.cos(a)*.27,Math.sin(a)*.27,0);spike.rotation.z=-a-Math.PI/2;spikes.add(spike);}dynamicGroup.add(spikes);
+    } else if(p.type==='fireball'){
       const flame=new THREE.Group();flame.position.copy(point);flame.rotation.y=performance.now()/180;
       const glow=new THREE.Mesh(new THREE.SphereGeometry(.44,16,12),new THREE.MeshBasicMaterial({color:'#ff672c',transparent:true,opacity:.34,depthWrite:false}));flame.add(glow);
       const core=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),new THREE.MeshStandardMaterial({color:'#ff8b36',emissive:'#ff3d14',emissiveIntensity:1.5,roughness:.3}));flame.add(core);
