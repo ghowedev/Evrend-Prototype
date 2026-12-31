@@ -349,8 +349,11 @@ function issuePrimaryClick(p){
   const destroyable=p.projectileHit&&p.projectileHit.hp>0?p.projectileHit:null;
   if(destroyable){
     if(previousClaim&&previousClaim.id!==destroyable.id)previousClaim.claimedByPlayer=false;
+    // Projectile handling is an exclusive interaction: leave NPC combat, but
+    // preserve the normal attack cooldown clock in the background.
+    target=null;playerState='idle';attackWindup=null;pathPoints=[];pathIndex=0;
     projectileTargetId=destroyable.id;destroyable.claimedByPlayer=true;
-    projectileAttackWindup=null;projectileShotInFlight=false;
+    projectileAttackWindup=null;projectileShotInFlight=false;moveVelocity.x=0;moveVelocity.y=0;
     const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+destroyable.radius+weaponRanges[selectedWeapon]-8;
     const approach={x:destroyable.x-(destroyable.x-player.x)/d*offset,y:destroyable.y-(destroyable.y-player.y)/d*offset};
     pathPoints=buildPath(player,enemy,approach);pathIndex=0;return;
@@ -803,17 +806,24 @@ function update(dt) {
         explosions.push({x:p.targetX,y:p.targetY,age:0,type:'fireball'});projectiles.splice(i,1);
       }
     } else if(p.type==='destroyableBolt'){
+      const previousX=p.x,previousY=p.y;
       const stepX=p.vx*dt,stepY=p.vy*dt;p.x+=stepX;p.y+=stepY;p.travelled+=Math.hypot(stepX,stepY);
       const targetProjectile=projectiles.find(item=>item.id===p.targetProjectileId&&item.type==='destroyable'&&item.hp>0);
-      if(targetProjectile&&Math.hypot(p.x-targetProjectile.x,p.y-targetProjectile.y)<=p.radius+targetProjectile.radius){
+      // Test the bolt's entire movement segment, not only its end position, so
+      // fast bolts cannot tunnel through a moving/hovering projectile.
+      const segmentX=p.x-previousX,segmentY=p.y-previousY;
+      const segmentLengthSq=segmentX*segmentX+segmentY*segmentY;
+      const segmentT=targetProjectile&&segmentLengthSq>0?Math.max(0,Math.min(1,((targetProjectile.x-previousX)*segmentX+(targetProjectile.y-previousY)*segmentY)/segmentLengthSq)):0;
+      const closestX=previousX+segmentX*segmentT,closestY=previousY+segmentY*segmentT;
+      if(targetProjectile&&Math.hypot(closestX-targetProjectile.x,closestY-targetProjectile.y)<=p.radius+targetProjectile.radius){
         explosions.push({x:targetProjectile.x,y:targetProjectile.y,age:0,type:'destroyableBreak'});
         // Mark the target for removal by its own loop iteration. Removing two
         // array entries here skipped an index in the reverse update loop.
         targetProjectile.hp=0;
         targetProjectile.phase='destroyed';
         projectiles.splice(i,1);
-        if(projectileTargetId===p.targetProjectileId){projectileTargetId=null;projectileAttackWindup=null;projectileShotInFlight=false;pathPoints=[];pathIndex=0;}
-      }else if(p.travelled>=p.maxDistance||p.x<-30||p.x>930||p.y<-30||p.y>930){projectiles.splice(i,1);if(projectileTargetId===p.targetProjectileId)projectileShotInFlight=false;}
+        if(projectileTargetId===p.targetProjectileId){projectileTargetId=null;projectileAttackWindup=null;projectileShotInFlight=false;pathPoints=[];pathIndex=0;target=null;playerState='idle';attackWindup=null;}
+      }else if(p.travelled>=p.maxDistance||p.x<-30||p.x>930||p.x<0||p.x>900||p.y<0||p.y>900){projectiles.splice(i,1);if(projectileTargetId===p.targetProjectileId)projectileShotInFlight=false;}
     } else if (p.type === 'playerBolt' || p.type === 'playerOrb') {
       const stepX = p.vx * dt, stepY = p.vy * dt;
       p.x += stepX; p.y += stepY;
