@@ -321,7 +321,7 @@ function addHitsplat(x,y,amount,targetType,chip=false) {
   }
 }
 function issuePrimaryClick(p){
-  const destroyable=projectiles.filter(item=>item.type==='destroyable'&&item.hp>0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  const destroyable=projectiles.filter(item=>item.type==='destroyable'&&item.phase==='hover'&&item.hp>0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
   if(destroyable&&Math.hypot(destroyable.x-p.x,destroyable.y-p.y)<=Math.max(24,destroyable.radius+14)){
     target={type:'destroyableProjectile',id:destroyable.id};playerState='attacking';
     const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+weaponRanges[selectedWeapon]-8;
@@ -340,6 +340,13 @@ window.addEventListener('pointerup',event=>{
   const hold=spellPointerHold,elapsed=(performance.now()-hold.startedAt)/1000;spellPointerHold=null;hideSpellCancel();
   if(elapsed>=.6){deselectCombatSpell();return;}
   issuePrimaryClick(hold.point);
+});
+canvas.addEventListener('pointermove',event=>{
+  if(middleDragging)return;
+  const p=canvasPoint(event);
+  const hoveringEnemy=p.enemyHit;
+  const hoveringProjectile=projectiles.some(item=>item.type==='destroyable'&&item.phase==='hover'&&Math.hypot(item.x-p.x,item.y-p.y)<=Math.max(24,item.radius+14));
+  canvas.style.cursor=(hoveringEnemy||hoveringProjectile)?'pointer':'crosshair';
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
@@ -422,7 +429,8 @@ function receivePlayerDamage(amount, damageClass = 'action') {
   const magic = damageClass === 'magic';
   const shieldChip = physicalAutoMelee && offhandAtImpact === 'shield';
   let dealt = amount;
-  if (physicalAutoMelee && offhandAtImpact === 'shield') dealt = amount * 0.2;
+  if (damageClass === 'unblockable') dealt = amount;
+  else if (physicalAutoMelee && offhandAtImpact === 'shield') dealt = amount * 0.2;
   else if (physicalAutoProjectile && offhandAtImpact === 'shield') dealt = 0;
   else if (magic && offhandAtImpact === 'ward') dealt = 0;
   if (dealt > 0) {
@@ -700,7 +708,9 @@ function update(dt) {
             enemyCharge = null;
           } else if(enemyCharge.attack==='D') {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1;
-            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,vx:dx/d*145,vy:dy/d*145,speed:145,radius:13,hp:1,maxHp:1,damage:180,type:'destroyable'});
+            const angle=Math.atan2(dy,dx)+(Math.random()-.5)*.72;
+            const speed=38;
+            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,height:1.25,verticalVelocity:2.1,age:0,hoverDuration:.75,homingDuration:.38,radius:13,hp:1,maxHp:1,damage:180,type:'destroyable',phase:'hover'});
             enemyCharge=null;
           } else {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=280;
@@ -764,9 +774,24 @@ function update(dt) {
         projectiles.splice(i,1);
       }
     } else if(p.type==='destroyable'){
-      const dx=player.x-p.x,dy=player.y-p.y,d=Math.hypot(dx,dy)||1;p.vx=dx/d*p.speed;p.vy=dy/d*p.speed;p.x+=p.vx*dt;p.y+=p.vy*dt;
-      if(Math.hypot(player.x-p.x,player.y-p.y)<=player.radius+p.radius){receivePlayerDamage(p.damage,'action');explosions.push({x:p.x,y:p.y,age:0,type:'destroyableImpact'});projectiles.splice(i,1);}
-      else if(p.x<-30||p.x>930||p.y<-30||p.y>930)projectiles.splice(i,1);
+      p.age+=dt;
+      if(p.phase==='hover'){
+        p.x+=p.vx*dt;p.y+=p.vy*dt;
+        p.height+=p.verticalVelocity*dt;
+        p.verticalVelocity-=5.8*dt;
+        if(p.age>=p.hoverDuration){
+          p.phase='homing';p.homingElapsed=0;
+          if(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.id){target=null;playerState='idle';pathPoints=[];pathIndex=0;}
+        }
+      }else{
+        p.homingElapsed+=dt;
+        const dx=player.x-p.x,dy=player.y-p.y,d=Math.hypot(dx,dy)||1;
+        const speed=d/Math.max(dt,p.homingDuration-p.homingElapsed+dt);
+        p.vx=dx/d*speed;p.vy=dy/d*speed;p.x+=p.vx*dt;p.y+=p.vy*dt;
+        p.height=Math.max(.45,p.height-dt*2.2);
+        if(d<=player.radius+p.radius+speed*dt){receivePlayerDamage(p.damage,'unblockable');explosions.push({x:p.x,y:p.y,age:0,type:'destroyableImpact'});projectiles.splice(i,1);}
+      }
+      if(p.x<-30||p.x>930||p.y<-30||p.y>930)projectiles.splice(i,1);
     } else if (p.type === 'homing' || p.type === 'magicOrb') {
       // Physical and magical auto attacks continuously track the player.
       const dx=player.x-p.x, dy=player.y-p.y, d=Math.hypot(dx,dy)||1;
@@ -839,10 +864,14 @@ function draw(dt=1/60){
   for(const fx of moveClickEffects){const t=fx.age/.55,point=worldPoint(fx.x,fx.y,.065),radius=.12+.38*t;const ripple=new THREE.Mesh(new THREE.RingGeometry(radius*.72,radius,36),new THREE.MeshBasicMaterial({color:'#c9ef91',transparent:true,opacity:.9*(1-t),side:THREE.DoubleSide,depthWrite:false}));ripple.rotation.x=-Math.PI/2;ripple.position.copy(point);dynamicGroup.add(ripple);const core=new THREE.Mesh(new THREE.CircleGeometry(.07*(1-t*.65),20),new THREE.MeshBasicMaterial({color:'#9de7a2',transparent:true,opacity:.42*(1-t),side:THREE.DoubleSide,depthWrite:false}));core.rotation.x=-Math.PI/2;core.position.y=.066;core.position.x=point.x;core.position.z=point.z;dynamicGroup.add(core);for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,shard=new THREE.Mesh(new THREE.OctahedronGeometry(.035*(1-t*.5)),new THREE.MeshBasicMaterial({color:'#e2f5b6',transparent:true,opacity:.9*(1-t)}));shard.position.set(point.x+Math.cos(a)*radius,point.y+.035,point.z+Math.sin(a)*radius);dynamicGroup.add(shard);}}
   if(target==='enemy'&&enemy.hp>0){const marker=new THREE.Mesh(new THREE.BoxGeometry(1.48,.03,1.48),new THREE.MeshBasicMaterial({color:0xbe3730,transparent:true,opacity:.62}));marker.position.set(ep.x,.05,ep.z);dynamicGroup.add(marker);}
   for(const p of projectiles){
-    const point=worldPoint(p.x,p.y,.55);
+    const point=worldPoint(p.x,p.y,p.type==='destroyable'?p.height:.55);
     if(p.type==='destroyable'){
-      const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.20,1),new THREE.MeshStandardMaterial({color:'#e6a92c',emissive:'#a86b0b',emissiveIntensity:.8,metalness:.25,roughness:.35}));orb.position.copy(point);dynamicGroup.add(orb);
-      const spikes=new THREE.Group();spikes.position.copy(point);spikes.rotation.y=performance.now()/450;for(let n=0;n<8;n++){const a=n*Math.PI/4,spike=new THREE.Mesh(new THREE.ConeGeometry(.075,.25,4),new THREE.MeshBasicMaterial({color:'#ffdf54'}));spike.position.set(Math.cos(a)*.27,Math.sin(a)*.27,0);spike.rotation.z=-a-Math.PI/2;spikes.add(spike);}dynamicGroup.add(spikes);
+      if(p.phase==='hover'){
+        const iconCanvas=document.createElement('canvas');iconCanvas.width=128;iconCanvas.height=128;const ctx=iconCanvas.getContext('2d');
+        ctx.save();ctx.translate(64,64);ctx.shadowColor='#ffd34d';ctx.shadowBlur=16;ctx.fillStyle='#f6c43d';ctx.strokeStyle='#fff0a1';ctx.lineWidth=5;ctx.lineJoin='round';ctx.beginPath();
+        for(let n=0;n<16;n++){const a=-Math.PI/2+n*Math.PI/8,r=n%2===0?53:39;const x=Math.cos(a)*r,y=Math.sin(a)*r;if(n===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#5b4210';ctx.beginPath();ctx.arc(64,64,10,0,Math.PI*2);ctx.fill();ctx.restore();
+        const texture=new THREE.CanvasTexture(iconCanvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));sprite.position.copy(point);sprite.scale.set(.72,.72,1);sprite.renderOrder=30;dynamicGroup.add(sprite);
+      }
     } else if(p.type==='fireball'){
       const flame=new THREE.Group();flame.position.copy(point);flame.rotation.y=performance.now()/180;
       const glow=new THREE.Mesh(new THREE.SphereGeometry(.44,16,12),new THREE.MeshBasicMaterial({color:'#ff672c',transparent:true,opacity:.34,depthWrite:false}));flame.add(glow);
