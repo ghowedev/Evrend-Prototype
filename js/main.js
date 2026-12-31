@@ -76,6 +76,25 @@ const castingGlow=new THREE.Mesh(new THREE.CircleGeometry(.72,48),new THREE.Mesh
 const attunementGlow=new THREE.Mesh(new THREE.SphereGeometry(.72,18,12),new THREE.MeshBasicMaterial({color:'#55b9ed',transparent:true,opacity:.18,wireframe:true,depthWrite:false}));scene.add(attunementGlow);
 const overchargeGlow=new THREE.Mesh(new THREE.SphereGeometry(.78,18,12),new THREE.MeshBasicMaterial({color:'#bd72e5',transparent:true,opacity:.20,wireframe:true,depthWrite:false}));scene.add(overchargeGlow);
 const dynamicGroup = new THREE.Group(); scene.add(dynamicGroup);
+const destroyableIndicatorCanvas=document.createElement('canvas');destroyableIndicatorCanvas.width=128;destroyableIndicatorCanvas.height=128;
+const destroyableIndicatorContext=destroyableIndicatorCanvas.getContext('2d');
+destroyableIndicatorContext.save();destroyableIndicatorContext.translate(64,64);
+destroyableIndicatorContext.beginPath();
+const indicatorStart=-Math.PI*.75,indicatorEnd=Math.PI*.75,indicatorSteps=54;
+for(let n=0;n<=indicatorSteps;n++){
+  const angle=indicatorStart+(indicatorEnd-indicatorStart)*n/indicatorSteps;
+  const wave=Math.sin(n/indicatorSteps*Math.PI*24);
+  const radius=54+(wave>0?wave*7:0);
+  const x=64+Math.cos(angle)*radius,y=64+Math.sin(angle)*radius;
+  if(n===0)destroyableIndicatorContext.moveTo(x,y);else destroyableIndicatorContext.lineTo(x,y);
+}
+for(let n=indicatorSteps;n>=0;n--){
+  const angle=indicatorStart+(indicatorEnd-indicatorStart)*n/indicatorSteps;
+  const x=64+Math.cos(angle)*43,y=64+Math.sin(angle)*43;
+  destroyableIndicatorContext.lineTo(x,y);
+}
+destroyableIndicatorContext.closePath();destroyableIndicatorContext.fillStyle='rgba(255,211,65,.92)';destroyableIndicatorContext.strokeStyle='rgba(35,31,20,.95)';destroyableIndicatorContext.lineWidth=3;destroyableIndicatorContext.lineJoin='round';destroyableIndicatorContext.fill();destroyableIndicatorContext.stroke();destroyableIndicatorContext.restore();
+const destroyableIndicatorTexture=new THREE.CanvasTexture(destroyableIndicatorCanvas);destroyableIndicatorTexture.colorSpace=THREE.SRGBColorSpace;
 const coneCanvas=document.createElement('canvas');coneCanvas.width=256;coneCanvas.height=512;const coneCtx=coneCanvas.getContext('2d');coneCtx.shadowColor='rgba(255,105,70,.55)';coneCtx.shadowBlur=20;const coneGradient=coneCtx.createLinearGradient(0,0,0,512);coneGradient.addColorStop(0,'rgba(255,127,93,0)');coneGradient.addColorStop(.14,'rgba(255,113,79,.48)');coneGradient.addColorStop(.55,'rgba(255,88,59,.34)');coneGradient.addColorStop(1,'rgba(255,88,59,.16)');coneCtx.fillStyle=coneGradient;coneCtx.beginPath();coneCtx.moveTo(128,505);coneCtx.lineTo(7,8);coneCtx.lineTo(249,8);coneCtx.closePath();coneCtx.fill();coneCtx.shadowBlur=0;coneCtx.strokeStyle='rgba(255,190,149,.32)';coneCtx.lineWidth=5;coneCtx.stroke();const coneTexture=new THREE.CanvasTexture(coneCanvas);
 const keyState = new Set();
 let middleDragging=false,lastPointerX=0,lastPointerY=0;
@@ -471,9 +490,16 @@ function firePlayerAttack(weapon) {
   const weaponStats=playerWeaponStats[weapon];
   if(target&&typeof target==='object'&&target.type==='destroyableProjectile'){
     const projectile=projectiles.find(item=>item.id===target.id&&item.type==='destroyable');
-    if(projectile){projectile.hp=Math.max(0,projectile.hp-(weaponStats.projectileDamage??1));if(projectile.hp<=0){explosions.push({x:projectile.x,y:projectile.y,age:0,type:'destroyableBreak'});projectiles.splice(projectiles.indexOf(projectile),1);target=null;playerState='idle';pathPoints=[];pathIndex=0;}}
+    if(projectile&&weapon==='crossbow'){
+      const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1;
+      projectiles.push({x:player.x+dx/d*38,y:player.y+dy/d*38,vx:dx/d*weaponStats.speed,vy:dy/d*weaponStats.speed,radius:5,travelled:0,maxDistance:d+70,type:'destroyableBolt',targetProjectileId:projectile.id});
+      crossbowKick=.20;
+    }else if(projectile){
+      projectile.hp=Math.max(0,projectile.hp-(weaponStats.projectileDamage??1));
+      if(projectile.hp<=0){explosions.push({x:projectile.x,y:projectile.y,age:0,type:'destroyableBreak'});projectiles.splice(projectiles.indexOf(projectile),1);target=null;playerState='idle';pathPoints=[];pathIndex=0;}
+    }
     attackTimerDuration=weaponStats.interval||attackInterval;attackTimer=attackTimerDuration;
-    swingTime=weapon==='sword'?.24:0;hammerSwingTime=weapon==='hammer'?.62:0;crossbowKick=weapon==='crossbow'?.20:0;
+    swingTime=weapon==='sword'?.24:0;hammerSwingTime=weapon==='hammer'?.62:0;
     return;
   }
   const surgeAttack=surgeSystem.consumeWeaponAttack(weapon);
@@ -761,6 +787,15 @@ function update(dt) {
         if(enemy.hp>0){const dealtDamage=calculateDamage(p.damage,p.armorEffect??0,p.armorExponent??1);enemy.hp=Math.max(0,enemy.hp-dealtDamage);addHitsplat(enemy.x,enemy.y,dealtDamage,'enemy');attackFlash=.12;if(enemy.hp<=0){playerState='idle';target=null;pathPoints=[];pathIndex=0;}}
         explosions.push({x:p.targetX,y:p.targetY,age:0,type:'fireball'});projectiles.splice(i,1);
       }
+    } else if(p.type==='destroyableBolt'){
+      const stepX=p.vx*dt,stepY=p.vy*dt;p.x+=stepX;p.y+=stepY;p.travelled+=Math.hypot(stepX,stepY);
+      const targetProjectile=projectiles.find(item=>item.id===p.targetProjectileId&&item.type==='destroyable'&&item.hp>0);
+      if(targetProjectile&&Math.hypot(p.x-targetProjectile.x,p.y-targetProjectile.y)<=p.radius+targetProjectile.radius){
+        explosions.push({x:targetProjectile.x,y:targetProjectile.y,age:0,type:'destroyableBreak'});
+        const targetIndex=projectiles.indexOf(targetProjectile);if(targetIndex>=0)projectiles.splice(targetIndex,1);
+        if(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.targetProjectileId){target=null;playerState='idle';pathPoints=[];pathIndex=0;}
+        projectiles.splice(i,1);
+      }else if(p.travelled>=p.maxDistance||p.x<-30||p.x>930||p.y<-30||p.y>930){projectiles.splice(i,1);}
     } else if (p.type === 'playerBolt' || p.type === 'playerOrb') {
       const stepX = p.vx * dt, stepY = p.vy * dt;
       p.x += stepX; p.y += stepY;
@@ -888,6 +923,17 @@ function draw(dt=1/60){
       );
       sphere.position.copy(point);
       dynamicGroup.add(sphere);
+      if(p.phase==='hover'){
+        const indicator=new THREE.Sprite(new THREE.SpriteMaterial({map:destroyableIndicatorTexture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
+        indicator.position.copy(point);indicator.scale.set(1.24,1.24,1);indicator.renderOrder=29;dynamicGroup.add(indicator);
+      }
+    } else if(p.type==='destroyableBolt'){
+      const bolt=new THREE.Group();bolt.position.copy(point);
+      const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.42,7),new THREE.MeshStandardMaterial({color:'#d9d4bd',metalness:.65,roughness:.3}));
+      const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.18,6),new THREE.MeshStandardMaterial({color:'#d4b46b',metalness:.7,roughness:.25}));
+      tip.position.y=.29;bolt.add(shaft,tip);
+      const direction=new THREE.Vector3(p.vx,0,p.vy);if(direction.lengthSq()>.001)bolt.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+      dynamicGroup.add(bolt);
     } else if(p.type==='fireball'){
       const flame=new THREE.Group();flame.position.copy(point);flame.rotation.y=performance.now()/180;
       const glow=new THREE.Mesh(new THREE.SphereGeometry(.44,16,12),new THREE.MeshBasicMaterial({color:'#ff672c',transparent:true,opacity:.34,depthWrite:false}));flame.add(glow);
