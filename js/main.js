@@ -140,6 +140,7 @@ const calculateDamage = (baseDamage, armorEffect, armorExponent = 1, armorValue 
 function currentAttackRange() { return selectedCombatSpell ? (combatSpellRanges[selectedCombatSpell]||0) : weaponRanges[selectedWeapon]; }
 let attackTimer = 0, attackTimerDuration = attackInterval, attackFlash = 0, swingTime = 0, attackMarker = null;
 let attackWindup=null;
+let projectileTargetId=null, projectileAttackWindup=null, projectileShotInFlight=false;
 // Attack stand timings remain internal weapon balance values.
 let crossbowKick = 0, staffCastTime = 0, staffCastAngle = 0, hammerSwingTime = 0, pendingFireballCast=null;
 const projectiles = [], hitsplats = [], explosions = [], moveClickEffects=[];
@@ -264,7 +265,7 @@ function resetScene() {
   target = null; playerState = 'idle'; roll = null; movementPenalty = 0; rollCooldown = 0; pathPoints = []; pathIndex = 0; attackTimer = 0; attackTimerDuration = attackInterval; attackFlash = 0; weaponSwitchCooldown=0;
   selectedWeapon='sword';document.querySelectorAll('.weapon-key').forEach(slot=>slot.classList.toggle('active',slot.dataset.weapon==='sword'));
   moveVelocity.x=0;moveVelocity.y=0;
-  attackWindup=null;
+  attackWindup=null;projectileTargetId=null;projectileAttackWindup=null;projectileShotInFlight=false;
   selectedOffhand='shield';offhandBeforeMaul='shield';updateOffhandSlots();swingTime = 0; hammerSwingTime = 0; attackMarker = null;pendingDoubleAuto=null;
   gamePaused=false;document.getElementById('pause-overlay').classList.remove('active');selectedCombatSpell=null;selectedSpellButton=null;spellPointerHold=null;hideSpellCancel();overchargeArmed=false;attunementArmed=false;utilityCooldown=0;pendingFireballCast=null;staffCastTime=0;document.getElementById('overcharge-icon').classList.remove('armed');document.getElementById('attunement-icon').classList.remove('attunement-active');document.querySelectorAll('.spell-icon').forEach(button=>button.classList.remove('selected'));physicalBuffTimer=0;document.getElementById('physical-buff').classList.remove('active');document.querySelectorAll('.inventory-item').forEach(button=>{button.disabled=false;button.classList.remove('used');});healFloats.forEach(item=>item.element.remove());healFloats.length=0;
   projectiles.length = 0; hitsplats.forEach(h=>h.texture.dispose());hitsplats.length = 0; explosions.length = 0;moveClickEffects.length=0;shotTimer = 3; enemyCharge = null; laserBeam = null;
@@ -344,16 +345,18 @@ function addHitsplat(x,y,amount,targetType,chip=false) {
   }
 }
 function issuePrimaryClick(p){
-  const previousClaim=projectiles.find(item=>item.type==='destroyable'&&item.claimedByPlayer&&target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===item.id);
+  const previousClaim=projectiles.find(item=>item.type==='destroyable'&&item.id===projectileTargetId);
   const destroyable=p.projectileHit&&p.projectileHit.hp>0?p.projectileHit:null;
   if(destroyable){
-    destroyable.claimedByPlayer=true;
-    target={type:'destroyableProjectile',id:destroyable.id};playerState='attacking';
-    const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+weaponRanges[selectedWeapon]-8;
+    if(previousClaim&&previousClaim.id!==destroyable.id)previousClaim.claimedByPlayer=false;
+    projectileTargetId=destroyable.id;destroyable.claimedByPlayer=true;
+    projectileAttackWindup=null;projectileShotInFlight=false;
+    const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+destroyable.radius+weaponRanges[selectedWeapon]-8;
     const approach={x:destroyable.x-(destroyable.x-player.x)/d*offset,y:destroyable.y-(destroyable.y-player.y)/d*offset};
     pathPoints=buildPath(player,enemy,approach);pathIndex=0;return;
   }
   if(previousClaim)previousClaim.claimedByPlayer=false;
+  projectileTargetId=null;projectileAttackWindup=null;projectileShotInFlight=false;
   const enemyBox=p.enemyHit||(enemy.hp>0&&p.x>=enemy.x-enemy.size/2&&p.x<=enemy.x+enemy.size/2&&p.y>=enemy.y-enemy.size/2&&p.y<=enemy.y+enemy.size/2);
   if(enemyBox){playerState='attacking';target='enemy';attackMarker={x:enemy.x,y:enemy.y,age:0};pathPoints=buildPath(player, enemy, attackApproachPoint(player, enemy, currentAttackRange()));pathIndex=0;}
   else{playerState='moving';target={x:p.x,y:p.y};pathPoints=buildPath(player, enemy, target);pathIndex=0;moveClickEffects.push({x:p.x,y:p.y,age:0});}
@@ -378,10 +381,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   if(gamePaused)return;
   const p = canvasPoint(e);
-  // A projectile-destruction click is an independent action and can interrupt
-  // a pending normal-attack windup rather than being blocked by it.
   if(attackWindup&&!(e.button===0&&p.projectileHit))return;
-  if(e.button===0&&p.projectileHit&&attackWindup)attackWindup=null;
   if (staffCastTime > 0) return;
   if(e.button===0&&selectedCombatSpell){e.preventDefault();spellPointerHold={point:p,startedAt:performance.now(),clientX:e.clientX,clientY:e.clientY};return;}
   if (e.button === 2) {
@@ -489,23 +489,21 @@ function fireFireball(){
 }
 function consumeAttunement(){if(!attunementArmed)return false;attunementArmed=false;utilityCooldown=5;document.getElementById('attunement-icon').classList.remove('attunement-active');return true;}
 function restoreAttunementMana(damage){const restored=Math.round(damage*.10);if(restored<=0)return;player.mana=Math.min(player.maxMana,player.mana+restored);showPlayerResourceHud();const item=document.createElement('div');item.className='mana-float';item.textContent=`+${restored}`;document.body.appendChild(item);healFloats.push({element:item,age:0});}
+function fireProjectileDestroyAttack(weapon,projectile) {
+  if(!projectile||projectile.hp<=0)return;
+  const weaponStats=playerWeaponStats[weapon];
+  if(weapon==='crossbow'){
+    const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1;
+    projectiles.push({x:player.x+dx/d*38,y:player.y+dy/d*38,vx:dx/d*weaponStats.speed,vy:dy/d*weaponStats.speed,radius:5,travelled:0,maxDistance:d+70,type:'destroyableBolt',targetProjectileId:projectile.id});
+    crossbowKick=.20;projectileShotInFlight=true;
+  }else{
+    projectile.hp=Math.max(0,projectile.hp-(weaponStats.projectileDamage??1));
+    if(projectile.hp<=0){explosions.push({x:projectile.x,y:projectile.y,age:0,type:'destroyableBreak'});projectiles.splice(projectiles.indexOf(projectile),1);projectileTargetId=null;projectileAttackWindup=null;projectileShotInFlight=false;}
+  }
+  swingTime=weapon==='sword'?.24:0;hammerSwingTime=weapon==='hammer'?.62:0;
+}
 function firePlayerAttack(weapon) {
   const weaponStats=playerWeaponStats[weapon];
-  if(target&&typeof target==='object'&&target.type==='destroyableProjectile'){
-    const projectile=projectiles.find(item=>item.id===target.id&&item.type==='destroyable');
-    if(projectile&&weapon==='crossbow'){
-      const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1;
-      projectiles.push({x:player.x+dx/d*38,y:player.y+dy/d*38,vx:dx/d*weaponStats.speed,vy:dy/d*weaponStats.speed,radius:5,travelled:0,maxDistance:d+70,type:'destroyableBolt',targetProjectileId:projectile.id});
-      crossbowKick=.20;
-    }else if(projectile){
-      projectile.hp=Math.max(0,projectile.hp-(weaponStats.projectileDamage??1));
-      if(projectile.hp<=0){explosions.push({x:projectile.x,y:projectile.y,age:0,type:'destroyableBreak'});projectiles.splice(projectiles.indexOf(projectile),1);target=null;playerState='idle';pathPoints=[];pathIndex=0;}
-    }
-    // Projectile destruction is a separate action: it neither waits for nor
-    // consumes the normal weapon-vs-NPC attack cooldown.
-    swingTime=weapon==='sword'?.24:0;hammerSwingTime=weapon==='hammer'?.62:0;
-    return;
-  }
   const surgeAttack=surgeSystem.consumeWeaponAttack(weapon);
   const surgeMultiplier=surgeAttack?(surgeAttackMultipliers[weapon]??1):1;
   attackFlash=0;
@@ -584,11 +582,22 @@ function update(dt) {
       pathIndex = 0;
     }
   }
-  if(attackWindup){
+  if(attackWindup&&projectileTargetId===null){
     attackWindup.elapsed+=dt;
-    const projectileTarget=target&&typeof target==='object'&&target.type==='destroyableProjectile'?projectiles.find(item=>item.id===target.id&&item.hp>0):null;
-    if((target==='enemy'&&enemy.hp<=0)||(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&!projectileTarget)){attackWindup=null;playerState='idle';target=null;pathPoints=[];pathIndex=0;}
-    else if(attackWindup.elapsed>=(attackStandDurations[attackWindup.weapon]||0)){const weapon=attackWindup.weapon,isProjectileAction=!!attackWindup.projectileAction;attackWindup=null;if(projectileTarget)player.angle=Math.atan2(projectileTarget.y-player.y,projectileTarget.x-player.x);else player.angle=Math.atan2(enemy.y-player.y,enemy.x-player.x);playerState='attacking';firePlayerAttack(weapon);if(isProjectileAction&&target&&typeof target==='object'&&target.type==='destroyableProjectile'&&weapon!=='crossbow'&&!projectiles.some(item=>item.type==='destroyable'&&item.id===target.id)){target=null;playerState='idle';pathPoints=[];pathIndex=0;}}
+    if(target==='enemy'&&enemy.hp<=0){attackWindup=null;playerState='idle';target=null;pathPoints=[];pathIndex=0;}
+    else if(attackWindup.elapsed>=(attackStandDurations[attackWindup.weapon]||0)){const weapon=attackWindup.weapon;attackWindup=null;player.angle=Math.atan2(enemy.y-player.y,enemy.x-player.x);playerState='attacking';firePlayerAttack(weapon);}
+  }
+  if(projectileAttackWindup){
+    const projectile=projectiles.find(item=>item.id===projectileTargetId&&item.type==='destroyable'&&item.hp>0);
+    if(!projectile){projectileAttackWindup=null;projectileTargetId=null;projectileShotInFlight=false;}
+    else {
+      projectileAttackWindup.elapsed+=dt;
+      if(projectileAttackWindup.elapsed>=(attackStandDurations[projectileAttackWindup.weapon]||0)){
+        const weapon=projectileAttackWindup.weapon;projectileAttackWindup=null;
+        player.angle=Math.atan2(projectile.y-player.y,projectile.x-player.x);
+        fireProjectileDestroyAttack(weapon,projectile);
+      }
+    }
   }
   hammerSwingTime = Math.max(0, hammerSwingTime - dt);
 
@@ -615,18 +624,20 @@ function update(dt) {
     if (movementPenalty > 0) movementPenalty = Math.max(0, movementPenalty - dt);
     const moveSpeed = PLAYER_MOVEMENT.speed * (movementPenalty > 0 ? penaltySpeedMultiplier : 1);
 
-    if (playerState === 'attacking') {
-      // Attack command remains active while approaching. Range is measured from
-      // the player's edge to the nearest point on the enemy's square.
-      if(target&&typeof target==='object'&&target.type==='destroyableProjectile'){
-        const projectile=projectiles.find(item=>item.id===target.id&&item.type==='destroyable'&&item.hp>0);
-        if(!projectile){playerState='idle';target=null;pathPoints=[];pathIndex=0;}
+    if(projectileTargetId!==null){
+      const projectile=projectiles.find(item=>item.id===projectileTargetId&&item.type==='destroyable'&&item.hp>0);
+      if(!projectile){projectileTargetId=null;projectileAttackWindup=null;projectileShotInFlight=false;pathPoints=[];pathIndex=0;}
+      else {
+        const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1,edgeGap=Math.max(0,d-player.radius-projectile.radius),attackRange=weaponRanges[selectedWeapon];
+        if(edgeGap>attackRange){const offset=player.radius+projectile.radius+attackRange-8;const approach={x:projectile.x-dx/d*offset,y:projectile.y-dy/d*offset};if(pathIndex>=pathPoints.length||distance(pathPoints[pathPoints.length-1],approach)>12){pathPoints=buildPath(player,enemy,approach);pathIndex=0;}followPath(dt,moveSpeed);}
         else {
-          const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1,edgeGap=Math.max(0,d-player.radius-projectile.radius),attackRange=weaponRanges[selectedWeapon];
-          if(edgeGap>attackRange){const offset=player.radius+projectile.radius+attackRange-8;const approach={x:projectile.x-dx/d*offset,y:projectile.y-dy/d*offset};if(pathIndex>=pathPoints.length||distance(pathPoints[pathPoints.length-1],approach)>12){pathPoints=buildPath(player,enemy,approach);pathIndex=0;}followPath(dt,moveSpeed);}
-          else{pathPoints=[];pathIndex=0;player.angle=Math.atan2(dy,dx);if(!attackWindup){const standDuration=attackStandDurations[selectedWeapon]||0;if(standDuration>0){attackWindup={weapon:selectedWeapon,elapsed:0,projectileAction:true};playerState='winding';}else firePlayerAttack(selectedWeapon);}}
+          pathPoints=[];pathIndex=0;player.angle=Math.atan2(dy,dx);
+          if(!projectileAttackWindup&&!projectileShotInFlight){const standDuration=attackStandDurations[selectedWeapon]||0;if(standDuration>0)projectileAttackWindup={weapon:selectedWeapon,elapsed:0};else fireProjectileDestroyAttack(selectedWeapon,projectile);}
         }
-      } else if (enemy.hp <= 0) {
+      }
+    } else if (playerState === 'attacking') {
+      // Normal NPC combat retains its own target, windup, and cooldown.
+      if (enemy.hp <= 0) {
         playerState = 'idle';
         target = null;
       } else {
@@ -801,8 +812,8 @@ function update(dt) {
         targetProjectile.hp=0;
         targetProjectile.phase='destroyed';
         projectiles.splice(i,1);
-        if(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.targetProjectileId){target=null;playerState='idle';pathPoints=[];pathIndex=0;}
-      }else if(p.travelled>=p.maxDistance||p.x<-30||p.x>930||p.y<-30||p.y>930){projectiles.splice(i,1);}
+        if(projectileTargetId===p.targetProjectileId){projectileTargetId=null;projectileAttackWindup=null;projectileShotInFlight=false;pathPoints=[];pathIndex=0;}
+      }else if(p.travelled>=p.maxDistance||p.x<-30||p.x>930||p.y<-30||p.y>930){projectiles.splice(i,1);if(projectileTargetId===p.targetProjectileId)projectileShotInFlight=false;}
     } else if (p.type === 'playerBolt' || p.type === 'playerOrb') {
       const stepX = p.vx * dt, stepY = p.vy * dt;
       p.x += stepX; p.y += stepY;
@@ -828,7 +839,7 @@ function update(dt) {
       if(p.hp<=0){projectiles.splice(i,1);continue;}
       // A successful player target claim suspends the projectile's attack timer
       // until the player's destroy attempt is completed or explicitly abandoned.
-      const playerOwnsProjectile=!!(p.claimedByPlayer&&target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.id);
+      const playerOwnsProjectile=!!(p.claimedByPlayer&&projectileTargetId===p.id);
       if(p.claimedByPlayer&&!playerOwnsProjectile)p.claimedByPlayer=false;
       if(!p.claimedByPlayer)p.age+=dt;
       if(p.phase==='flight'){
