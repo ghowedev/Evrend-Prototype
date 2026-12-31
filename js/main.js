@@ -124,6 +124,7 @@ let attackWindup=null;
 // Attack stand timings remain internal weapon balance values.
 let crossbowKick = 0, staffCastTime = 0, staffCastAngle = 0, hammerSwingTime = 0, pendingFireballCast=null;
 const projectiles = [], hitsplats = [], explosions = [], moveClickEffects=[];
+let nextProjectileId=1;
 let shotTimer = 3, enemyCharge = null, laserBeam = null, previousTime = performance.now();
 let forcedAttack = null;
 let npcAttackMode = 'auto';
@@ -320,6 +321,13 @@ function addHitsplat(x,y,amount,targetType,chip=false) {
   }
 }
 function issuePrimaryClick(p){
+  const destroyable=projectiles.filter(item=>item.type==='destroyable'&&item.hp>0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  if(destroyable&&Math.hypot(destroyable.x-p.x,destroyable.y-p.y)<=Math.max(24,destroyable.radius+14)){
+    target={type:'destroyableProjectile',id:destroyable.id};playerState='attacking';
+    const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+currentAttackRange()-8;
+    const approach={x:destroyable.x-(destroyable.x-player.x)/d*offset,y:destroyable.y-(destroyable.y-player.y)/d*offset};
+    pathPoints=buildPath(player,enemy,approach);pathIndex=0;return;
+  }
   const enemyBox=p.enemyHit||(enemy.hp>0&&p.x>=enemy.x-enemy.size/2&&p.x<=enemy.x+enemy.size/2&&p.y>=enemy.y-enemy.size/2&&p.y<=enemy.y+enemy.size/2);
   if(enemyBox){playerState='attacking';target='enemy';attackMarker={x:enemy.x,y:enemy.y,age:0};pathPoints=buildPath(player, enemy, attackApproachPoint(player, enemy, currentAttackRange()));pathIndex=0;}
   else{playerState='moving';target={x:p.x,y:p.y};pathPoints=buildPath(player, enemy, target);pathIndex=0;moveClickEffects.push({x:p.x,y:p.y,age:0});}
@@ -446,6 +454,13 @@ function consumeAttunement(){if(!attunementArmed)return false;attunementArmed=fa
 function restoreAttunementMana(damage){const restored=Math.round(damage*.10);if(restored<=0)return;player.mana=Math.min(player.maxMana,player.mana+restored);showPlayerResourceHud();const item=document.createElement('div');item.className='mana-float';item.textContent=`+${restored}`;document.body.appendChild(item);healFloats.push({element:item,age:0});}
 function firePlayerAttack(weapon) {
   const weaponStats=playerWeaponStats[weapon];
+  if(target&&typeof target==='object'&&target.type==='destroyableProjectile'){
+    const projectile=projectiles.find(item=>item.id===target.id&&item.type==='destroyable');
+    if(projectile){projectile.hp=Math.max(0,projectile.hp-(weaponStats.projectileDamage??1));if(projectile.hp<=0){explosions.push({x:projectile.x,y:projectile.y,age:0,type:'destroyableBreak'});projectiles.splice(projectiles.indexOf(projectile),1);target=null;playerState='idle';pathPoints=[];pathIndex=0;}}
+    attackTimerDuration=weaponStats.interval||attackInterval;attackTimer=attackTimerDuration;
+    swingTime=weapon==='sword'?.24:0;hammerSwingTime=weapon==='hammer'?.62:0;crossbowKick=weapon==='crossbow'?.20:0;
+    return;
+  }
   const surgeAttack=surgeSystem.consumeWeaponAttack(weapon);
   const surgeMultiplier=surgeAttack?(surgeAttackMultipliers[weapon]??1):1;
   attackFlash=0;
@@ -526,8 +541,9 @@ function update(dt) {
   }
   if(attackWindup){
     attackWindup.elapsed+=dt;
-    if(enemy.hp<=0){attackWindup=null;playerState='idle';target=null;pathPoints=[];pathIndex=0;}
-    else if(attackWindup.elapsed>=(attackStandDurations[attackWindup.weapon]||0)){const weapon=attackWindup.weapon;attackWindup=null;player.angle=Math.atan2(enemy.y-player.y,enemy.x-player.x);playerState='attacking';firePlayerAttack(weapon);}
+    const projectileTarget=target&&typeof target==='object'&&target.type==='destroyableProjectile'?projectiles.find(item=>item.id===target.id&&item.hp>0):null;
+    if((target==='enemy'&&enemy.hp<=0)||(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&!projectileTarget)){attackWindup=null;playerState='idle';target=null;pathPoints=[];pathIndex=0;}
+    else if(attackWindup.elapsed>=(attackStandDurations[attackWindup.weapon]||0)){const weapon=attackWindup.weapon;attackWindup=null;if(projectileTarget)player.angle=Math.atan2(projectileTarget.y-player.y,projectileTarget.x-player.x);else player.angle=Math.atan2(enemy.y-player.y,enemy.x-player.x);playerState='attacking';firePlayerAttack(weapon);}
   }
   hammerSwingTime = Math.max(0, hammerSwingTime - dt);
 
@@ -557,7 +573,15 @@ function update(dt) {
     if (playerState === 'attacking') {
       // Attack command remains active while approaching. Range is measured from
       // the player's edge to the nearest point on the enemy's square.
-      if (enemy.hp <= 0) {
+      if(target&&typeof target==='object'&&target.type==='destroyableProjectile'){
+        const projectile=projectiles.find(item=>item.id===target.id&&item.type==='destroyable'&&item.hp>0);
+        if(!projectile){playerState='idle';target=null;pathPoints=[];pathIndex=0;}
+        else {
+          const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1,edgeGap=Math.max(0,d-player.radius-projectile.radius),attackRange=currentAttackRange();
+          if(edgeGap>attackRange){const offset=player.radius+projectile.radius+attackRange-8;const approach={x:projectile.x-dx/d*offset,y:projectile.y-dy/d*offset};if(pathIndex>=pathPoints.length||distance(pathPoints[pathPoints.length-1],approach)>12){pathPoints=buildPath(player,enemy,approach);pathIndex=0;}followPath(dt,moveSpeed);}
+          else{pathPoints=[];pathIndex=0;player.angle=Math.atan2(dy,dx);if(attackTimer===0){const standDuration=attackStandDurations[selectedWeapon]||0;if(standDuration>0){attackWindup={weapon:selectedWeapon,elapsed:0};playerState='winding';}else firePlayerAttack(selectedWeapon);}}
+        }
+      } else if (enemy.hp <= 0) {
         playerState = 'idle';
         target = null;
       } else {
@@ -636,6 +660,8 @@ function update(dt) {
           enemyCharge = { attack: 'B', type: 'laser', elapsed: 0, duration: 1.22, angle: Math.atan2(player.y-enemy.y, player.x-enemy.x) };
         } else if(chosenAttack==='C') {
           enemyCharge = { attack: 'C', type: 'homing', elapsed: 0, duration: 0.42, willDouble };
+        } else if(chosenAttack==='D') {
+          enemyCharge = { attack: 'D', type: 'destroyable', elapsed: 0, duration: 0.55 };
         } else {
           enemyCharge = { attack: 'M', type: 'magic', elapsed: 0, duration: .7, willDouble };
         }
@@ -672,6 +698,10 @@ function update(dt) {
             projectiles.push({x:enemy.x,y:enemy.y,vx:0,vy:0,radius:8,damage:300,type:'homing',damageClass:'physicalAutoProjectile',remaining:1.25});
             if(enemyCharge.willDouble)pendingDoubleAuto={style:'M',remaining:.4};
             enemyCharge = null;
+          } else if(enemyCharge.attack==='D') {
+            const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1;
+            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,vx:dx/d*145,vy:dy/d*145,speed:145,radius:13,hp:1,maxHp:1,damage:180,type:'destroyable'});
+            enemyCharge=null;
           } else {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=280;
             projectiles.push({x:enemy.x,y:enemy.y,vx:dx/d*speed,vy:dy/d*speed,radius:22,damage:180,type:'magicOrb',damageClass:'action',remaining:1.25});if(enemyCharge.willDouble)pendingDoubleAuto={style:'C',remaining:.4};enemyCharge=null;
@@ -706,7 +736,10 @@ function update(dt) {
   }
   for (let i=projectiles.length-1; i>=0; i--) {
     const p=projectiles[i];
-    if(p.type==='fireball'){
+    if(p.type==='destroyable'){
+      const point=worldPoint(p.x,p.y,.55);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.20,1),new THREE.MeshStandardMaterial({color:'#e6a92c',emissive:'#a86b0b',emissiveIntensity:.8,metalness:.25,roughness:.35}));orb.position.copy(point);dynamicGroup.add(orb);
+      const spikes=new THREE.Group();spikes.position.copy(point);spikes.rotation.y=performance.now()/450;for(let n=0;n<8;n++){const a=n*Math.PI/4,spike=new THREE.Mesh(new THREE.ConeGeometry(.075,.25,4),new THREE.MeshBasicMaterial({color:'#ffdf54'}));spike.position.set(Math.cos(a)*.27,Math.sin(a)*.27,0);spike.rotation.z=-a-Math.PI/2;spikes.add(spike);}dynamicGroup.add(spikes);
+    } else if(p.type==='fireball'){
       p.elapsed=Math.min(p.duration,p.elapsed+dt);const progress=p.elapsed/p.duration;p.x=p.startX+(p.targetX-p.startX)*progress;p.y=p.startY+(p.targetY-p.startY)*progress;
       if(p.elapsed>=p.duration){
         if(enemy.hp>0){const dealtDamage=calculateDamage(p.damage,p.armorEffect??0,p.armorExponent??1);enemy.hp=Math.max(0,enemy.hp-dealtDamage);addHitsplat(enemy.x,enemy.y,dealtDamage,'enemy');attackFlash=.12;if(enemy.hp<=0){playerState='idle';target=null;pathPoints=[];pathIndex=0;}}
@@ -733,6 +766,10 @@ function update(dt) {
       } else if (p.travelled >= p.maxDistance || p.x<-30 || p.x>930 || p.y<-30 || p.y>930) {
         projectiles.splice(i,1);
       }
+    } else if(p.type==='destroyable'){
+      const dx=player.x-p.x,dy=player.y-p.y,d=Math.hypot(dx,dy)||1;p.vx=dx/d*p.speed;p.vy=dy/d*p.speed;p.x+=p.vx*dt;p.y+=p.vy*dt;
+      if(Math.hypot(player.x-p.x,player.y-p.y)<=player.radius+p.radius){receivePlayerDamage(p.damage,'action');explosions.push({x:p.x,y:p.y,age:0,type:'destroyableImpact'});projectiles.splice(i,1);}
+      else if(p.x<-30||p.x>930||p.y<-30||p.y>930)projectiles.splice(i,1);
     } else if (p.type === 'homing' || p.type === 'magicOrb') {
       // Physical and magical auto attacks continuously track the player.
       const dx=player.x-p.x, dy=player.y-p.y, d=Math.hypot(dx,dy)||1;
