@@ -287,8 +287,12 @@ function canvasPoint(event) {
   raycaster.setFromCamera(pointer,camera);
   const enemyHit=enemy.hp>0&&raycaster.intersectObject(enemyMesh,false).length>0;
   const hit=raycaster.intersectObject(ground)[0];
-  if(!hit)return {x:player.x,y:player.y,enemyHit};
-  return {x:Math.max(0,Math.min(900,hit.point.x/.02+450)),y:Math.max(0,Math.min(900,hit.point.z/.02+450)),enemyHit};
+  // Project onto the sphere's elevated plane; ground-plane coordinates are offset by camera angle.
+  const projectilePlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.62);
+  const projectilePoint=raycaster.ray.intersectPlane(projectilePlane,new THREE.Vector3());
+  const projectileHit=projectilePoint?projectiles.find(item=>item.type==='destroyable'&&item.phase==='hover'&&Math.hypot(item.x-(projectilePoint.x/.02+450),item.y-(projectilePoint.z/.02+450))<=17):null;
+  if(!hit)return {x:player.x,y:player.y,enemyHit,projectileHit};
+  return {x:Math.max(0,Math.min(900,hit.point.x/.02+450)),y:Math.max(0,Math.min(900,hit.point.z/.02+450)),enemyHit,projectileHit};
 }
 canvas.addEventListener('pointerdown',event=>{if(event.button===1){event.preventDefault();middleDragging=true;lastPointerX=event.clientX;lastPointerY=event.clientY;canvas.setPointerCapture(event.pointerId);}});
 canvas.addEventListener('pointermove',event=>{if(!middleDragging)return;const dx=event.clientX-lastPointerX,dy=event.clientY-lastPointerY;lastPointerX=event.clientX;lastPointerY=event.clientY;cameraYaw-=dx*.006;cameraPitch=Math.max(.28,Math.min(1.18,cameraPitch+dy*.006));});
@@ -321,8 +325,8 @@ function addHitsplat(x,y,amount,targetType,chip=false) {
   }
 }
 function issuePrimaryClick(p){
-  const destroyable=projectiles.filter(item=>item.type==='destroyable'&&item.phase==='hover'&&item.hp>0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-  if(destroyable&&Math.hypot(destroyable.x-p.x,destroyable.y-p.y)<=destroyable.clickRadius){
+  const destroyable=p.projectileHit&&p.projectileHit.hp>0?p.projectileHit:null;
+  if(destroyable){
     target={type:'destroyableProjectile',id:destroyable.id};playerState='attacking';
     const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+weaponRanges[selectedWeapon]-8;
     const approach={x:destroyable.x-(destroyable.x-player.x)/d*offset,y:destroyable.y-(destroyable.y-player.y)/d*offset};
@@ -345,7 +349,7 @@ canvas.addEventListener('pointermove',event=>{
   if(middleDragging)return;
   const p=canvasPoint(event);
   const hoveringEnemy=p.enemyHit;
-  const hoveringProjectile=projectiles.some(item=>item.type==='destroyable'&&item.phase==='hover'&&Math.hypot(item.x-p.x,item.y-p.y)<=item.clickRadius);
+  const hoveringProjectile=!!p.projectileHit;
   canvas.style.cursor=(hoveringEnemy||hoveringProjectile)?'pointer':'crosshair';
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -712,7 +716,7 @@ function update(dt) {
             const travelDistance=105+Math.random()*145;
             const destinationX=Math.max(35,Math.min(865,player.x+Math.cos(travelAngle)*travelDistance));
             const destinationY=Math.max(35,Math.min(865,player.y+Math.sin(travelAngle)*travelDistance));
-            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,startX:enemy.x,startY:enemy.y,destinationX,destinationY,flightElapsed:0,flightDuration:.42,age:0,hoverDuration:1.5,homingDuration:.38,radius:17,clickRadius:17,hp:1,maxHp:1,damage:180,height:.62,type:'destroyable',phase:'flight'});
+            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,startX:enemy.x,startY:enemy.y,destinationX,destinationY,flightElapsed:0,flightDuration:.75,age:0,hoverDuration:2,homingDuration:.38,radius:17,clickRadius:17,hp:1,maxHp:1,damage:180,height:.62,type:'destroyable',phase:'flight'});
             enemyCharge=null;
           } else {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=280;
