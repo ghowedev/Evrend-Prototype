@@ -78,7 +78,7 @@ const overchargeGlow=new THREE.Mesh(new THREE.SphereGeometry(.78,18,12),new THRE
 const dynamicGroup = new THREE.Group(); scene.add(dynamicGroup);
 const destroyableIndicatorCanvas=document.createElement('canvas');destroyableIndicatorCanvas.width=128;destroyableIndicatorCanvas.height=128;
 const destroyableIndicatorContext=destroyableIndicatorCanvas.getContext('2d');
-destroyableIndicatorContext.save();destroyableIndicatorContext.translate(64,64);
+destroyableIndicatorContext.save();
 destroyableIndicatorContext.beginPath();
 const indicatorStart=Math.PI*.75,indicatorEnd=Math.PI*2.25,indicatorSteps=54;
 for(let n=0;n<=indicatorSteps;n++){
@@ -309,7 +309,7 @@ function canvasPoint(event) {
   // Project onto the sphere's elevated plane; ground-plane coordinates are offset by camera angle.
   const projectilePlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.62);
   const projectilePoint=raycaster.ray.intersectPlane(projectilePlane,new THREE.Vector3());
-  const projectileHit=projectilePoint?projectiles.find(item=>item.type==='destroyable'&&item.phase==='hover'&&Math.hypot(item.x-(projectilePoint.x/.02+450),item.y-(projectilePoint.z/.02+450))<=(item.clickRadius??28)):null;
+  const projectileHit=projectilePoint?projectiles.find(item=>item.type==='destroyable'&&(item.phase==='flight'||item.phase==='hover')&&Math.hypot(item.x-(projectilePoint.x/.02+450),item.y-(projectilePoint.z/.02+450))<=(item.clickRadius??28)):null;
   if(!hit)return {x:player.x,y:player.y,enemyHit,projectileHit};
   return {x:Math.max(0,Math.min(900,hit.point.x/.02+450)),y:Math.max(0,Math.min(900,hit.point.z/.02+450)),enemyHit,projectileHit};
 }
@@ -792,8 +792,11 @@ function update(dt) {
       const targetProjectile=projectiles.find(item=>item.id===p.targetProjectileId&&item.type==='destroyable'&&item.hp>0);
       if(targetProjectile&&Math.hypot(p.x-targetProjectile.x,p.y-targetProjectile.y)<=p.radius+targetProjectile.radius){
         explosions.push({x:targetProjectile.x,y:targetProjectile.y,age:0,type:'destroyableBreak'});
+        // Mark the target for removal by its own loop iteration. Removing two
+        // array entries here skipped an index in the reverse update loop.
+        targetProjectile.hp=0;
+        targetProjectile.phase='destroyed';
         projectiles.splice(i,1);
-        const targetIndex=projectiles.indexOf(targetProjectile);if(targetIndex>=0)projectiles.splice(targetIndex,1);
         if(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.targetProjectileId){target=null;playerState='idle';pathPoints=[];pathIndex=0;}
       }else if(p.travelled>=p.maxDistance||p.x<-30||p.x>930||p.y<-30||p.y>930){projectiles.splice(i,1);}
     } else if (p.type === 'playerBolt' || p.type === 'playerOrb') {
@@ -818,6 +821,7 @@ function update(dt) {
         projectiles.splice(i,1);
       }
     } else if(p.type==='destroyable'){
+      if(p.hp<=0){projectiles.splice(i,1);continue;}
       // A successful player target claim suspends the projectile's attack timer
       // until the player's destroy attempt is completed or explicitly abandoned.
       const playerOwnsProjectile=!!(p.claimedByPlayer&&target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.id);
@@ -923,7 +927,7 @@ function draw(dt=1/60){
       );
       sphere.position.copy(point);
       dynamicGroup.add(sphere);
-      if(p.phase==='hover'){
+      if(p.phase==='flight'||p.phase==='hover'){
         const indicator=new THREE.Sprite(new THREE.SpriteMaterial({map:destroyableIndicatorTexture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
         indicator.position.copy(point);indicator.scale.set(1.24,1.24,1);indicator.renderOrder=29;dynamicGroup.add(indicator);
       }
