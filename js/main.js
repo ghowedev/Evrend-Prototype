@@ -377,8 +377,11 @@ canvas.addEventListener('pointermove',event=>{
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   if(gamePaused)return;
-  if(attackWindup)return;
   const p = canvasPoint(e);
+  // A projectile-destruction click is an independent action and can interrupt
+  // a pending normal-attack windup rather than being blocked by it.
+  if(attackWindup&&!(e.button===0&&p.projectileHit))return;
+  if(e.button===0&&p.projectileHit&&attackWindup)attackWindup=null;
   if (staffCastTime > 0) return;
   if(e.button===0&&selectedCombatSpell){e.preventDefault();spellPointerHold={point:p,startedAt:performance.now(),clientX:e.clientX,clientY:e.clientY};return;}
   if (e.button === 2) {
@@ -498,7 +501,8 @@ function firePlayerAttack(weapon) {
       projectile.hp=Math.max(0,projectile.hp-(weaponStats.projectileDamage??1));
       if(projectile.hp<=0){explosions.push({x:projectile.x,y:projectile.y,age:0,type:'destroyableBreak'});projectiles.splice(projectiles.indexOf(projectile),1);target=null;playerState='idle';pathPoints=[];pathIndex=0;}
     }
-    attackTimerDuration=weaponStats.interval||attackInterval;attackTimer=attackTimerDuration;
+    // Projectile destruction is a separate action: it neither waits for nor
+    // consumes the normal weapon-vs-NPC attack cooldown.
     swingTime=weapon==='sword'?.24:0;hammerSwingTime=weapon==='hammer'?.62:0;
     return;
   }
@@ -584,7 +588,7 @@ function update(dt) {
     attackWindup.elapsed+=dt;
     const projectileTarget=target&&typeof target==='object'&&target.type==='destroyableProjectile'?projectiles.find(item=>item.id===target.id&&item.hp>0):null;
     if((target==='enemy'&&enemy.hp<=0)||(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&!projectileTarget)){attackWindup=null;playerState='idle';target=null;pathPoints=[];pathIndex=0;}
-    else if(attackWindup.elapsed>=(attackStandDurations[attackWindup.weapon]||0)){const weapon=attackWindup.weapon;attackWindup=null;if(projectileTarget)player.angle=Math.atan2(projectileTarget.y-player.y,projectileTarget.x-player.x);else player.angle=Math.atan2(enemy.y-player.y,enemy.x-player.x);playerState='attacking';firePlayerAttack(weapon);}
+    else if(attackWindup.elapsed>=(attackStandDurations[attackWindup.weapon]||0)){const weapon=attackWindup.weapon,isProjectileAction=!!attackWindup.projectileAction;attackWindup=null;if(projectileTarget)player.angle=Math.atan2(projectileTarget.y-player.y,projectileTarget.x-player.x);else player.angle=Math.atan2(enemy.y-player.y,enemy.x-player.x);playerState='attacking';firePlayerAttack(weapon);if(isProjectileAction&&target&&typeof target==='object'&&target.type==='destroyableProjectile'&&weapon!=='crossbow'&&!projectiles.some(item=>item.type==='destroyable'&&item.id===target.id)){target=null;playerState='idle';pathPoints=[];pathIndex=0;}}
   }
   hammerSwingTime = Math.max(0, hammerSwingTime - dt);
 
@@ -620,7 +624,7 @@ function update(dt) {
         else {
           const dx=projectile.x-player.x,dy=projectile.y-player.y,d=Math.hypot(dx,dy)||1,edgeGap=Math.max(0,d-player.radius-projectile.radius),attackRange=weaponRanges[selectedWeapon];
           if(edgeGap>attackRange){const offset=player.radius+projectile.radius+attackRange-8;const approach={x:projectile.x-dx/d*offset,y:projectile.y-dy/d*offset};if(pathIndex>=pathPoints.length||distance(pathPoints[pathPoints.length-1],approach)>12){pathPoints=buildPath(player,enemy,approach);pathIndex=0;}followPath(dt,moveSpeed);}
-          else{pathPoints=[];pathIndex=0;player.angle=Math.atan2(dy,dx);if(attackTimer===0){const standDuration=attackStandDurations[selectedWeapon]||0;if(standDuration>0){attackWindup={weapon:selectedWeapon,elapsed:0};playerState='winding';}else firePlayerAttack(selectedWeapon);}}
+          else{pathPoints=[];pathIndex=0;player.angle=Math.atan2(dy,dx);if(!attackWindup){const standDuration=attackStandDurations[selectedWeapon]||0;if(standDuration>0){attackWindup={weapon:selectedWeapon,elapsed:0,projectileAction:true};playerState='winding';}else firePlayerAttack(selectedWeapon);}}
         }
       } else if (enemy.hp <= 0) {
         playerState = 'idle';
