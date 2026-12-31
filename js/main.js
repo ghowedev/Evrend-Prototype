@@ -76,6 +76,12 @@ const castingGlow=new THREE.Mesh(new THREE.CircleGeometry(.72,48),new THREE.Mesh
 const attunementGlow=new THREE.Mesh(new THREE.SphereGeometry(.72,18,12),new THREE.MeshBasicMaterial({color:'#55b9ed',transparent:true,opacity:.18,wireframe:true,depthWrite:false}));scene.add(attunementGlow);
 const overchargeGlow=new THREE.Mesh(new THREE.SphereGeometry(.78,18,12),new THREE.MeshBasicMaterial({color:'#bd72e5',transparent:true,opacity:.20,wireframe:true,depthWrite:false}));scene.add(overchargeGlow);
 const dynamicGroup = new THREE.Group(); scene.add(dynamicGroup);
+const destroyableIndicatorCanvas=document.createElement('canvas');destroyableIndicatorCanvas.width=128;destroyableIndicatorCanvas.height=128;
+const destroyableIndicatorContext=destroyableIndicatorCanvas.getContext('2d');
+destroyableIndicatorContext.save();destroyableIndicatorContext.translate(64,64);destroyableIndicatorContext.shadowColor='#ffd34d';destroyableIndicatorContext.shadowBlur=16;destroyableIndicatorContext.fillStyle='#f6c43d';destroyableIndicatorContext.strokeStyle='#fff0a1';destroyableIndicatorContext.lineWidth=5;destroyableIndicatorContext.lineJoin='round';destroyableIndicatorContext.beginPath();
+for(let n=0;n<16;n++){const a=-Math.PI/2+n*Math.PI/8,r=n%2===0?53:39,x=Math.cos(a)*r,y=Math.sin(a)*r;if(n===0)destroyableIndicatorContext.moveTo(x,y);else destroyableIndicatorContext.lineTo(x,y);}
+destroyableIndicatorContext.closePath();destroyableIndicatorContext.fill();destroyableIndicatorContext.stroke();destroyableIndicatorContext.shadowBlur=0;destroyableIndicatorContext.fillStyle='#5b4210';destroyableIndicatorContext.beginPath();destroyableIndicatorContext.arc(0,0,10,0,Math.PI*2);destroyableIndicatorContext.fill();destroyableIndicatorContext.restore();
+const destroyableIndicatorTexture=new THREE.CanvasTexture(destroyableIndicatorCanvas);destroyableIndicatorTexture.colorSpace=THREE.SRGBColorSpace;
 const coneCanvas=document.createElement('canvas');coneCanvas.width=256;coneCanvas.height=512;const coneCtx=coneCanvas.getContext('2d');coneCtx.shadowColor='rgba(255,105,70,.55)';coneCtx.shadowBlur=20;const coneGradient=coneCtx.createLinearGradient(0,0,0,512);coneGradient.addColorStop(0,'rgba(255,127,93,0)');coneGradient.addColorStop(.14,'rgba(255,113,79,.48)');coneGradient.addColorStop(.55,'rgba(255,88,59,.34)');coneGradient.addColorStop(1,'rgba(255,88,59,.16)');coneCtx.fillStyle=coneGradient;coneCtx.beginPath();coneCtx.moveTo(128,505);coneCtx.lineTo(7,8);coneCtx.lineTo(249,8);coneCtx.closePath();coneCtx.fill();coneCtx.shadowBlur=0;coneCtx.strokeStyle='rgba(255,190,149,.32)';coneCtx.lineWidth=5;coneCtx.stroke();const coneTexture=new THREE.CanvasTexture(coneCanvas);
 const keyState = new Set();
 let middleDragging=false,lastPointerX=0,lastPointerY=0;
@@ -867,10 +873,7 @@ function draw(dt=1/60){
     const point=worldPoint(p.x,p.y,p.type==='destroyable'?p.height:.55);
     if(p.type==='destroyable'){
       if(p.phase==='hover'){
-        const iconCanvas=document.createElement('canvas');iconCanvas.width=128;iconCanvas.height=128;const ctx=iconCanvas.getContext('2d');
-        ctx.save();ctx.translate(64,64);ctx.shadowColor='#ffd34d';ctx.shadowBlur=16;ctx.fillStyle='#f6c43d';ctx.strokeStyle='#fff0a1';ctx.lineWidth=5;ctx.lineJoin='round';ctx.beginPath();
-        for(let n=0;n<16;n++){const a=-Math.PI/2+n*Math.PI/8,r=n%2===0?53:39;const x=Math.cos(a)*r,y=Math.sin(a)*r;if(n===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#5b4210';ctx.beginPath();ctx.arc(64,64,10,0,Math.PI*2);ctx.fill();ctx.restore();
-        const texture=new THREE.CanvasTexture(iconCanvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));sprite.position.copy(point);sprite.scale.set(.72,.72,1);sprite.renderOrder=30;dynamicGroup.add(sprite);
+        const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:destroyableIndicatorTexture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));sprite.position.copy(point);sprite.scale.set(.72,.72,1);sprite.renderOrder=30;dynamicGroup.add(sprite);
       }
     } else if(p.type==='fireball'){
       const flame=new THREE.Group();flame.position.copy(point);flame.rotation.y=performance.now()/180;
