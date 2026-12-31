@@ -14,7 +14,7 @@ function registerNodes() {
     this.properties = { duration: 0, doubleAttack: false, attackStyle: 'Random' };
     this.addWidget('number', 'Duration', 0, v => this.properties.duration = Math.max(0, Number(v) || 0), { min: 0, max: 300, step: 1 });
     this.addWidget('toggle', 'Double attack', false, v => this.properties.doubleAttack = !!v);
-    this.addWidget('combo', 'Style', 'Random', v => this.properties.attackStyle = v, { values: ['Random', 'Physical', 'Magic'] });
+    this.addWidget('combo', 'Style', 'Random', v => this.properties.attackStyle = v, { values: ['Random', 'Physical', 'Magic', 'Destroyable projectile'] });
   }
   function ActionEvents() {
     base(this, 'ACTION EVENTS', '#9b79c5');
@@ -165,7 +165,7 @@ function createRuntime(getGraphData) {
         const mode = node.type === 'evrend/auto_attack' ? 'auto' : node.type === 'evrend/action_event' ? 'events' : 'move';
         const command = {
           mode, nodeId: node.id,
-          forcedAttack: node.type === 'evrend/action_event' ? (props.variant === 'Random' ? null : props.variant) : node.type === 'evrend/auto_attack' ? (props.attackStyle === 'Physical' ? 'C' : props.attackStyle === 'Magic' ? 'M' : null) : null,
+          forcedAttack: node.type === 'evrend/action_event' ? (props.variant === 'Random' ? null : props.variant) : node.type === 'evrend/auto_attack' ? (props.attackStyle === 'Physical' ? 'C' : props.attackStyle === 'Magic' ? 'M' : props.attackStyle === 'Destroyable projectile' ? 'D' : null) : null,
           doubleAttack: node.type === 'evrend/auto_attack' && !!props.doubleAttack
         };
         if (lastCommand?.nodeId !== node.id) elapsed = 0;
