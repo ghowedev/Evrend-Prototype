@@ -290,7 +290,7 @@ function canvasPoint(event) {
   // Project onto the sphere's elevated plane; ground-plane coordinates are offset by camera angle.
   const projectilePlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.62);
   const projectilePoint=raycaster.ray.intersectPlane(projectilePlane,new THREE.Vector3());
-  const projectileHit=projectilePoint?projectiles.find(item=>item.type==='destroyable'&&item.phase==='hover'&&Math.hypot(item.x-(projectilePoint.x/.02+450),item.y-(projectilePoint.z/.02+450))<=17):null;
+  const projectileHit=projectilePoint?projectiles.find(item=>item.type==='destroyable'&&item.phase==='hover'&&Math.hypot(item.x-(projectilePoint.x/.02+450),item.y-(projectilePoint.z/.02+450))<=(item.clickRadius??28)):null;
   if(!hit)return {x:player.x,y:player.y,enemyHit,projectileHit};
   return {x:Math.max(0,Math.min(900,hit.point.x/.02+450)),y:Math.max(0,Math.min(900,hit.point.z/.02+450)),enemyHit,projectileHit};
 }
@@ -325,13 +325,16 @@ function addHitsplat(x,y,amount,targetType,chip=false) {
   }
 }
 function issuePrimaryClick(p){
+  const previousClaim=projectiles.find(item=>item.type==='destroyable'&&item.claimedByPlayer&&target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===item.id);
   const destroyable=p.projectileHit&&p.projectileHit.hp>0?p.projectileHit:null;
   if(destroyable){
+    destroyable.claimedByPlayer=true;
     target={type:'destroyableProjectile',id:destroyable.id};playerState='attacking';
     const d=Math.hypot(destroyable.x-player.x,destroyable.y-player.y)||1,offset=player.radius+weaponRanges[selectedWeapon]-8;
     const approach={x:destroyable.x-(destroyable.x-player.x)/d*offset,y:destroyable.y-(destroyable.y-player.y)/d*offset};
     pathPoints=buildPath(player,enemy,approach);pathIndex=0;return;
   }
+  if(previousClaim)previousClaim.claimedByPlayer=false;
   const enemyBox=p.enemyHit||(enemy.hp>0&&p.x>=enemy.x-enemy.size/2&&p.x<=enemy.x+enemy.size/2&&p.y>=enemy.y-enemy.size/2&&p.y<=enemy.y+enemy.size/2);
   if(enemyBox){playerState='attacking';target='enemy';attackMarker={x:enemy.x,y:enemy.y,age:0};pathPoints=buildPath(player, enemy, attackApproachPoint(player, enemy, currentAttackRange()));pathIndex=0;}
   else{playerState='moving';target={x:p.x,y:p.y};pathPoints=buildPath(player, enemy, target);pathIndex=0;moveClickEffects.push({x:p.x,y:p.y,age:0});}
@@ -716,7 +719,7 @@ function update(dt) {
             const travelDistance=105+Math.random()*145;
             const destinationX=Math.max(35,Math.min(865,player.x+Math.cos(travelAngle)*travelDistance));
             const destinationY=Math.max(35,Math.min(865,player.y+Math.sin(travelAngle)*travelDistance));
-            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,startX:enemy.x,startY:enemy.y,destinationX,destinationY,flightElapsed:0,flightDuration:.75,age:0,hoverDuration:2,homingDuration:.38,radius:17,clickRadius:17,hp:1,maxHp:1,damage:180,height:.62,type:'destroyable',phase:'flight'});
+            projectiles.push({id:nextProjectileId++,x:enemy.x,y:enemy.y,startX:enemy.x,startY:enemy.y,destinationX,destinationY,flightElapsed:0,flightDuration:.75,age:0,hoverDuration:2,homingDuration:.38,radius:17,clickRadius:28,claimedByPlayer:false,hp:1,maxHp:1,damage:180,height:.62,type:'destroyable',phase:'flight'});
             enemyCharge=null;
           } else {
             const dx=player.x-enemy.x,dy=player.y-enemy.y,d=Math.hypot(dx,dy)||1,speed=280;
@@ -780,7 +783,11 @@ function update(dt) {
         projectiles.splice(i,1);
       }
     } else if(p.type==='destroyable'){
-      p.age+=dt;
+      // A successful player target claim suspends the projectile's attack timer
+      // until the player's destroy attempt is completed or explicitly abandoned.
+      const playerOwnsProjectile=!!(p.claimedByPlayer&&target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.id);
+      if(p.claimedByPlayer&&!playerOwnsProjectile)p.claimedByPlayer=false;
+      if(!p.claimedByPlayer)p.age+=dt;
       if(p.phase==='flight'){
         p.flightElapsed=Math.min(p.flightDuration,p.flightElapsed+dt);
         const t=p.flightElapsed/p.flightDuration;
@@ -789,9 +796,8 @@ function update(dt) {
         p.y=p.startY+(p.destinationY-p.startY)*eased;
         if(p.flightElapsed>=p.flightDuration){p.phase='hover';p.age=0;}
       }else if(p.phase==='hover'){
-        if(p.age>=p.hoverDuration){
+        if(!p.claimedByPlayer&&p.age>=p.hoverDuration){
           p.phase='homing';p.homingElapsed=0;
-          if(target&&typeof target==='object'&&target.type==='destroyableProjectile'&&target.id===p.id){target=null;playerState='idle';pathPoints=[];pathIndex=0;}
         }
       }else{
         p.homingElapsed+=dt;
